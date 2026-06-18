@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react'
 import { View, Text, ScrollView } from '@tarojs/components'
-import Taro from '@tarojs/taro'
+import Taro, { navigateTo } from '@tarojs/taro'
 import useMealStore from '@/store/useMealStore'
 import RecordItem from '@/components/RecordItem'
 import { formatMoney } from '@/utils/calculator'
@@ -11,6 +11,18 @@ type TabType = 'quota' | 'level'
 
 const RecordsPage: React.FC = () => {
   const { quotaRecords, levelChangeRecords, levelChangeRules, getCycleQuotaStats, quota } = useMealStore()
+
+  const handleRecordClick = (record) => {
+    if (record.type === 'settlement' && record.relatedSettlementId) {
+      navigateTo({
+        url: `/pages/settlement-detail/index?id=${record.relatedSettlementId}`,
+      })
+    } else if (record.type === 'consume' && record.relatedBillId) {
+      navigateTo({
+        url: `/pages/bill-detail/index?id=${record.relatedBillId}`,
+      })
+    }
+  }
   const [activeTab, setActiveTab] = useState<TabType>('quota')
 
   const sortedQuotaRecords = useMemo(() => {
@@ -115,7 +127,13 @@ const RecordsPage: React.FC = () => {
             {sortedQuotaRecords.length > 0 ? (
               <View className={styles.recordSection}>
                 {sortedQuotaRecords.map(record => (
-                  <RecordItem key={record.id} type="quota" record={record} />
+                  <View
+                    key={record.id}
+                    className={(record.type === 'settlement' || record.type === 'consume') && styles.clickable}
+                    onClick={() => handleRecordClick(record)}
+                  >
+                    <RecordItem type="quota" record={record} />
+                  </View>
                 ))}
               </View>
             ) : (

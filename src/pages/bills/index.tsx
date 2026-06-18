@@ -30,13 +30,16 @@ const BillsPage: React.FC = () => {
     quota,
     stallDishes,
     pricingRules,
+    alertConfig,
     getStallSettlements,
     addConsume,
     getDailyStats,
     getBillsByDate,
+    getDailySummaries,
     getCycleQuotaStats,
     createMonthlySettlement,
     hasCurrentCycleSettlement,
+    isQuotaBelowThreshold,
   } = useMealStore()
 
   const [activeTab, setActiveTab] = useState<TabType>('consume')
@@ -147,6 +150,13 @@ const BillsPage: React.FC = () => {
     if (!selectedDate) return []
     return getBillsByDate(selectedDate)
   }, [selectedDate, getBillsByDate, bills])
+
+  const selectedDateSummaries = useMemo(() => {
+    if (!selectedDate) return { stalls: [], periods: [] }
+    return getDailySummaries(selectedDate)
+  }, [selectedDate, getDailySummaries, bills])
+
+  const quotaLow = useMemo(() => isQuotaBelowThreshold(), [isQuotaBelowThreshold, bills, quota])
 
   const openSheet = () => {
     setSelectedMap({})
@@ -425,8 +435,21 @@ const BillsPage: React.FC = () => {
                       >
                         <Text className={styles.calendarDayNum}>{day}</Text>
                         {hasBills && (
-                          <View className={styles.calendarDayAmount}>
-                            <Text>¥{stat.subsidyAmount.toFixed(0)}</Text>
+                          <View className={styles.calendarDayAmounts}>
+                            <View className={styles.calAmtRow}>
+                              <View className={styles.calAmtDot} />
+                              <Text className={styles.calAmtText}>
+                                ¥{stat.subsidyAmount.toFixed(0)}
+                              </Text>
+                            </View>
+                            {stat.personalAmount > 0 && (
+                              <View className={styles.calAmtRow}>
+                                <View className={classnames(styles.calAmtDot, styles.personal)} />
+                                <Text className={styles.calAmtText}>
+                                  ¥{stat.personalAmount.toFixed(0)}
+                                </Text>
+                              </View>
+                            )}
                           </View>
                         )}
                       </View>
@@ -589,6 +612,27 @@ const BillsPage: React.FC = () => {
                 </View>
               )}
 
+              {quotaLow && selectedList.length > 0 && (
+                <View className={styles.alertBox}>
+                  <Text className={styles.alertIcon}>⚠️</Text>
+                  <Text className={styles.alertText}>
+                    剩余额度仅剩 ¥{quota.remainingQuota.toFixed(2)}，已低于预警阈值 ¥{alertConfig.threshold.toFixed(2)}
+                  </Text>
+                </View>
+              )}
+
+              {alertConfig.warnOnLargeOrder &&
+                originalAmount >= alertConfig.largeOrderThreshold &&
+                selectedList.length > 0 && (
+                  <View className={classnames(styles.alertBox, styles.warn)}>
+                    <Text className={styles.alertIcon}>💡</Text>
+                    <Text className={styles.alertText}>
+                      本笔合计 ¥{originalAmount.toFixed(2)}，个人需支付 ¥{pricingPreview.personalAmount.toFixed(2)}
+                      {pricingPreview.overMax > 0 && `（含超封顶 ¥${pricingPreview.overMax.toFixed(2)}）`}
+                    </Text>
+                  </View>
+                )}
+
               <Button
                 className={styles.submitBtn}
                 disabled={selectedList.length === 0 || submitting}
@@ -615,11 +659,64 @@ const BillsPage: React.FC = () => {
 
             <ScrollView className={styles.sheetBody}>
               {selectedDateBills.length > 0 ? (
-                <View className={styles.billList}>
-                  {selectedDateBills.map(bill => (
-                    <BillItem key={bill.id} bill={bill} />
-                  ))}
-                </View>
+                <>
+                  {selectedDateSummaries.periods.length > 0 && (
+                    <View className={styles.daySumCard}>
+                      <Text className={styles.daySumTitle}>按时段汇总</Text>
+                      {selectedDateSummaries.periods.map(p => (
+                        <View key={p.period} className={styles.daySumRow}>
+                          <View className={styles.daySumLeft}>
+                            <Text className={styles.daySumName}>{p.periodName}</Text>
+                            <Text className={styles.daySumCount}>{p.billCount} 笔</Text>
+                          </View>
+                          <View className={styles.daySumRight}>
+                            <Text className={styles.daySumSubsidy}>
+                              补¥{p.subsidyAmount.toFixed(2)}
+                            </Text>
+                            {p.personalAmount > 0 && (
+                              <Text className={styles.daySumPersonal}>
+                                自¥{p.personalAmount.toFixed(2)}
+                              </Text>
+                            )}
+                          </View>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+
+                  {selectedDateSummaries.stalls.length > 0 && (
+                    <View className={styles.daySumCard}>
+                      <Text className={styles.daySumTitle}>按档口汇总</Text>
+                      {selectedDateSummaries.stalls.map(s => (
+                        <View key={s.stallId} className={styles.daySumRow}>
+                          <View className={styles.daySumLeft}>
+                            <Text className={styles.daySumName}>{s.stallName}</Text>
+                            <Text className={styles.daySumCount}>{s.billCount} 笔</Text>
+                          </View>
+                          <View className={styles.daySumRight}>
+                            <Text className={styles.daySumSubsidy}>
+                              补¥{s.subsidyAmount.toFixed(2)}
+                            </Text>
+                            {s.personalAmount > 0 && (
+                              <Text className={styles.daySumPersonal}>
+                                自¥{s.personalAmount.toFixed(2)}
+                              </Text>
+                            )}
+                          </View>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+
+                  <View className={styles.daySumCard}>
+                    <Text className={styles.daySumTitle}>账单列表</Text>
+                  </View>
+                  <View className={styles.billList}>
+                    {selectedDateBills.map(bill => (
+                      <BillItem key={bill.id} bill={bill} />
+                    ))}
+                  </View>
+                </>
               ) : (
                 <View className={styles.emptyState}>
                   <Text className={styles.emptyIcon}>📭</Text>

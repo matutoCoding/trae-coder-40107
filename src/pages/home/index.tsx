@@ -10,12 +10,14 @@ import { formatDate } from '@/utils/format'
 import styles from './index.module.scss'
 
 const HomePage: React.FC = () => {
-  const { user, quota, stats, bills } = useMealStore()
+  const { user, quota, stats, bills, alertConfig, isQuotaBelowThreshold } = useMealStore()
 
   const progress = useMemo(() => {
     if (quota.monthlyQuota <= 0) return 0
     return Math.min(100, Math.round((quota.usedQuota / quota.monthlyQuota) * 100))
   }, [quota])
+
+  const quotaLow = useMemo(() => isQuotaBelowThreshold(), [isQuotaBelowThreshold, quota, bills])
 
   const recentBills = useMemo(() => {
     return bills.slice(0, 3)
@@ -61,6 +63,18 @@ const HomePage: React.FC = () => {
           </View>
         </View>
       </View>
+
+      {quotaLow && (
+        <View className={styles.quotaAlert}>
+          <Text className={styles.quotaAlertIcon}>⚠️</Text>
+          <View className={styles.quotaAlertContent}>
+            <Text className={styles.quotaAlertTitle}>额度预警</Text>
+            <Text className={styles.quotaAlertDesc}>
+              剩余额度 ¥{quota.remainingQuota.toFixed(2)}，已低于预警阈值 ¥{alertConfig.threshold.toFixed(2)}
+            </Text>
+          </View>
+        </View>
+      )}
 
       <View className={styles.quotaCard}>
         <View className={styles.quotaHeader}>

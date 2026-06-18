@@ -13,6 +13,10 @@ import type {
   ConsumeItem,
   MonthlySettlement,
   DailyConsumeStat,
+  QuotaAlertConfig,
+  DailyStallSummary,
+  DailyPeriodSummary,
+  MealPeriod,
 } from '@/types'
 import { currentUser, userQuota, homeStats } from '@/data/mockUser'
 import { billList } from '@/data/mockBills'
@@ -117,6 +121,7 @@ interface MealState {
   quotaRecords: QuotaRecord[]
   levelChangeRecords: LevelChangeRecord[]
   monthlySettlements: MonthlySettlement[]
+  alertConfig: QuotaAlertConfig
   levelConfigs: typeof levelConfigs
   pricingRules: typeof pricingRules
   levelChangeRules: typeof levelChangeRules
@@ -124,6 +129,16 @@ interface MealState {
   stallDishes: StallWithDishes[]
 
   getBillById: (id: string) => BillRecord | undefined
+
+  getSettlementById: (id: string) => MonthlySettlement | undefined
+
+  getSettlementDetails: (settlementId: string) =>
+    | {
+        settlement: MonthlySettlement
+        bills: BillRecord[]
+        stallSettlements: StallSettlement[]
+      }
+    | undefined
 
   getStallSettlements: () => StallSettlement[]
 
@@ -141,9 +156,20 @@ interface MealState {
 
   getBillsByDate: (date: string) => BillRecord[]
 
+  getDailySummaries: (date: string) => {
+    stalls: DailyStallSummary[]
+    periods: DailyPeriodSummary[]
+  }
+
   createMonthlySettlement: () => { success: boolean; settlement?: MonthlySettlement; message?: string }
 
   hasCurrentCycleSettlement: () => boolean
+
+  isQuotaBelowThreshold: () => boolean
+
+  updateAlertConfig: (config: Partial<QuotaAlertConfig>) => void
+
+  getCycleAlignedDate: () => { dateStr: string; dateTimeStr: string }
 
   addConsume: (params: {
     stallId: string
@@ -201,6 +227,12 @@ const useMealStore = create<MealState>()(
       quotaRecords,
       levelChangeRecords,
       monthlySettlements: [],
+      alertConfig: {
+        enabled: true,
+        threshold: 100,
+        warnOnLargeOrder: true,
+        largeOrderThreshold: 30,
+      },
       levelConfigs,
       pricingRules,
       levelChangeRules,
@@ -209,6 +241,46 @@ const useMealStore = create<MealState>()(
 
       getBillById: (id: string) => {
         return get().bills.find(bill => bill.id === id)
+      },
+
+      getSettlementById: (id: string) => {
+        return get().monthlySettlements.find(s => s.id === id)
+      },
+
+      getSettlementDetails: (settlementId: string) => {
+        const settlement = get().monthlySettlements.find(s => s.id === settlementId)
+        if (!settlement) return undefined
+
+        const { bills } = get()
+        const settlementBills = bills.filter(b => settlement.billIds.includes(b.id))
+
+        // 从 settlementBills 计算档口分账（与 getStallSettlements 同样的逻辑）
+        const stallMap = new Map<string, StallSettlement>()
+        settlementBills.forEach(bill => {
+          if (bill.status !== 'success') return
+          const existing = stallMap.get(bill.stallId)
+          if (existing) {
+            existing.orderCount += 1
+            existing.totalAmount = round2(existing.totalAmount + bill.originalAmount)
+            existing.subsidyAmount = round2(existing.subsidyAmount + bill.subsidyAmount)
+            existing.personalAmount = round2(existing.personalAmount + bill.personalAmount)
+          } else {
+            stallMap.set(bill.stallId, {
+              stallId: bill.stallId,
+              stallName: bill.stallName,
+              orderCount: 1,
+              totalAmount: bill.originalAmount,
+              subsidyAmount: bill.subsidyAmount,
+              personalAmount: bill.personalAmount,
+              period: settlement.period,
+            })
+          }
+        })
+        const stallSettlements = Array.from(stallMap.values()).sort(
+          (a, b) => b.orderCount - a.orderCount
+        )
+
+        return { settlement, bills: settlementBills, stallSettlements }
       },
 
       // 根据账单实时计算档口分账
@@ -343,6 +415,116 @@ const useMealStore = create<MealState>()(
           .sort((a, b) => new Date(b.consumeTime).getTime() - new Date(a.consumeTime).getTime())
       },
 
+      // 按日期获取档口汇总和时段汇总
+      getDailySummaries: (date: string) => {
+        const dayBills = get().getBillsByDate(date)
+
+        // 按档口汇总
+        const stallMap = new Map<string, DailyStallSummary>()
+        // 按时段汇总
+        const periodMap = new Map<MealPeriod, DailyPeriodSummary>()
+        const periodNameMap: Record<MealPeriod, string> = {
+          breakfast: '早餐',
+          lunch: '午餐',
+          dinner: '晚餐',
+          other: '其他',
+        }
+
+        const getPeriod = (time: string): MealPeriod => {
+          const hour = dayjs(time).hour()
+          if (hour >= 6 && hour < 10) return 'breakfast'
+          if (hour >= 10 && hour < 14) return 'lunch'
+          if (hour >= 17 && hour < 21) return 'dinner'
+          return 'other'
+        }
+
+        dayBills.forEach(bill => {
+          // 档口
+          const existingStall = stallMap.get(bill.stallId)
+          if (existingStall) {
+            existingStall.billCount += 1
+            existingStall.totalAmount = round2(existingStall.totalAmount + bill.originalAmount)
+            existingStall.subsidyAmount = round2(existingStall.subsidyAmount + bill.subsidyAmount)
+            existingStall.personalAmount = round2(existingStall.personalAmount + bill.personalAmount)
+          } else {
+            stallMap.set(bill.stallId, {
+              stallId: bill.stallId,
+              stallName: bill.stallName,
+              billCount: 1,
+              totalAmount: bill.originalAmount,
+              subsidyAmount: bill.subsidyAmount,
+              personalAmount: bill.personalAmount,
+            })
+          }
+
+          // 时段
+          const period = getPeriod(bill.consumeTime)
+          const existingPeriod = periodMap.get(period)
+          if (existingPeriod) {
+            existingPeriod.billCount += 1
+            existingPeriod.totalAmount = round2(existingPeriod.totalAmount + bill.originalAmount)
+            existingPeriod.subsidyAmount = round2(existingPeriod.subsidyAmount + bill.subsidyAmount)
+            existingPeriod.personalAmount = round2(existingPeriod.personalAmount + bill.personalAmount)
+          } else {
+            periodMap.set(period, {
+              period,
+              periodName: periodNameMap[period],
+              billCount: 1,
+              totalAmount: bill.originalAmount,
+              subsidyAmount: bill.subsidyAmount,
+              personalAmount: bill.personalAmount,
+            })
+          }
+        })
+
+        const stalls = Array.from(stallMap.values()).sort(
+          (a, b) => b.billCount - a.billCount
+        )
+        const periodOrder: MealPeriod[] = ['breakfast', 'lunch', 'dinner', 'other']
+        const periods = periodOrder
+          .map(p => periodMap.get(p))
+          .filter(Boolean) as DailyPeriodSummary[]
+
+        return { stalls, periods }
+      },
+
+      // 剩余额度是否低于阈值
+      isQuotaBelowThreshold: (): boolean => {
+        const { quota, alertConfig } = get()
+        if (!alertConfig.enabled) return false
+        return round2(quota.remainingQuota) <= round2(alertConfig.threshold)
+      },
+
+      // 更新预警配置
+      updateAlertConfig: (config: Partial<QuotaAlertConfig>) => {
+        const { alertConfig } = get()
+        set({ alertConfig: { ...alertConfig, ...config } })
+      },
+
+      // 获取与当前额度周期对齐的日期（确保日期落在 cycleStart/End 之间）
+      getCycleAlignedDate: () => {
+        const state = get()
+        const now = dayjs()
+        const cycleStart = dayjs(state.quota.cycleStart)
+        const cycleEnd = dayjs(state.quota.cycleEnd)
+
+        let aligned = now
+        if (now.isBefore(cycleStart, 'day')) {
+          aligned = cycleStart
+        } else if (now.isAfter(cycleEnd, 'day')) {
+          aligned = cycleEnd
+        }
+
+        // 如果日期被对齐了，用中午12点作为消费时间；否则用真实时间
+        if (!aligned.isSame(now, 'day')) {
+          aligned = aligned.hour(12).minute(0).second(0)
+        }
+        return {
+          dateStr: aligned.format('YYYY-MM-DD'),
+          dateTimeStr: aligned.format('YYYY-MM-DD HH:mm:ss'),
+        }
+      },
+
       // 检查当前周期是否已结算
       hasCurrentCycleSettlement: (): boolean => {
         const { monthlySettlements, quota } = get()
@@ -435,19 +617,10 @@ const useMealStore = create<MealState>()(
       addConsume: ({ stallId, stallName, items }) => {
         const state = get()
 
-        // 确保消费日期落在当前额度周期内
-        // 如果当前日期早于 cycleStart，使用 cycleStart；晚于 cycleEnd 使用 cycleEnd
-        const now = dayjs()
-        const cycleStart = dayjs(state.quota.cycleStart)
-        const cycleEnd = dayjs(state.quota.cycleEnd)
-        let consumeDate = now
-        if (now.isBefore(cycleStart, 'day')) {
-          consumeDate = cycleStart.hour(12).minute(0).second(0)
-        } else if (now.isAfter(cycleEnd, 'day')) {
-          consumeDate = cycleEnd.hour(12).minute(0).second(0)
-        }
-        const consumeTimeStr = consumeDate.format('YYYY-MM-DD HH:mm:ss')
-        const nowStr = dayjs().format('YYYY-MM-DD HH:mm:ss')
+        // 统一使用 getCycleAlignedDate()，确保账单日期、额度记录日期都落在周期内
+        const { dateStr: alignedDateStr, dateTimeStr: alignedDateTimeStr } = state.getCycleAlignedDate()
+        // 账单 consumeTime 用对齐后的日期时间；额度记录 createdAt 也用对齐后的，保证统计口径一致
+        const unifiedDateTime = alignedDateTimeStr
 
         // 1. 组装菜品明细
         const consumeItems: ConsumeItem[] = items.map(it => ({
@@ -518,7 +691,7 @@ const useMealStore = create<MealState>()(
           stallId,
           stallName,
           billNo: genBillNo(),
-          consumeTime: consumeTimeStr,
+          consumeTime: unifiedDateTime,
           items: consumeItems,
           originalAmount,
           actualAmount,
@@ -529,10 +702,10 @@ const useMealStore = create<MealState>()(
           pricingRuleNote: finalRuleNote || undefined,
           paymentMethod: finalPaymentMethod,
           status: 'success',
-          createdAt: nowStr,
+          createdAt: unifiedDateTime,
         }
 
-        // 8. 创建额度记录（只有有餐补抵扣时才记录）
+        // 8. 创建额度记录（只有有餐补抵扣时才记录）—— 日期也用对齐后的 unifiedDateTime
         const newQuotaRecords = [...state.quotaRecords]
         const newRemaining = round2(remainingBefore - subsidyAmount)
 
@@ -546,7 +719,7 @@ const useMealStore = create<MealState>()(
             balanceAfter: newRemaining,
             reason: `${stallName}消费${ruleApplied !== 'none' ? '（' + (ruleApplied === 'minimum' ? '起步价' : '封顶价') + '）' : ''}`,
             relatedBillId: billId,
-            createdAt: nowStr,
+            createdAt: unifiedDateTime,
           }
           newQuotaRecords.unshift(qr)
         }
@@ -557,7 +730,7 @@ const useMealStore = create<MealState>()(
           ...state.quota,
           usedQuota: newUsed,
           remainingQuota: newRemaining,
-          lastUpdated: nowStr,
+          lastUpdated: unifiedDateTime,
         }
 
         const newBills = [bill, ...state.bills]
@@ -589,6 +762,7 @@ const useMealStore = create<MealState>()(
         quotaRecords: state.quotaRecords,
         stats: state.stats,
         monthlySettlements: state.monthlySettlements,
+        alertConfig: state.alertConfig,
       }),
       onRehydrateStorage: () => state => {
         console.log('[MealStore] 持久化数据已恢复')

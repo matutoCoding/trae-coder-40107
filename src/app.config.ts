@@ -7,6 +7,7 @@ export default defineAppConfig({
     'pages/bill-detail/index',
     'pages/level-info/index',
     'pages/pricing-rules/index',
+    'pages/settlement-detail/index',
   ],
   window: {
     backgroundTextStyle: 'light',

@@ -193,3 +193,61 @@
   font-size: $font-size-xs;
   color: $color-text-disabled;
 }
+
+.alertConfig {
+  border-top: 1rpx solid $color-divider;
+}
+
+.alertRow {
+  display: flex;
+  align-items: center;
+  padding: 24rpx $spacing-lg;
+  border-bottom: 1rpx solid $color-divider;
+  gap: 20rpx;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.inputWrap {
+  min-width: 160rpx;
+  background-color: $color-bg-page;
+  border-radius: $radius-sm;
+  padding: 12rpx 20rpx;
+}
+
+.alertInput {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  text-align: right;
+  font-weight: $font-weight-medium;
+}
+
+.alertActions {
+  display: flex;
+  gap: 20rpx;
+  padding: 24rpx $spacing-lg 32rpx;
+}
+
+.alertCancelBtn,
+.alertSaveBtn {
+  flex: 1;
+  height: 80rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-md;
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+}
+
+.alertCancelBtn {
+  background-color: $color-bg-page;
+  color: $color-text-secondary;
+}
+
+.alertSaveBtn {
+  background-color: $color-primary;
+  color: $color-text-white;
+}

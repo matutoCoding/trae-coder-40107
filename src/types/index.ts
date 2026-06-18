@@ -184,6 +184,37 @@ export interface DailyConsumeStat {
   totalAmount: number
 }
 
+// 预警配置
+export interface QuotaAlertConfig {
+  enabled: boolean
+  threshold: number
+  warnOnLargeOrder: boolean
+  largeOrderThreshold: number
+}
+
+// 时段分组
+export type MealPeriod = 'breakfast' | 'lunch' | 'dinner' | 'other'
+
+// 按档口汇总
+export interface DailyStallSummary {
+  stallId: string
+  stallName: string
+  billCount: number
+  subsidyAmount: number
+  personalAmount: number
+  totalAmount: number
+}
+
+// 按时段汇总
+export interface DailyPeriodSummary {
+  period: MealPeriod
+  periodName: string
+  billCount: number
+  subsidyAmount: number
+  personalAmount: number
+  totalAmount: number
+}
+
 // 通用分页结果
 export interface PageResult<T> {
   list: T[]
