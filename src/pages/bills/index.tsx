@@ -6,11 +6,12 @@ import useMealStore from '@/store/useMealStore'
 import BillItem from '@/components/BillItem'
 import { formatMoney, calculateActualAmount, calculateSubsidy } from '@/utils/calculator'
 import { formatDate, formatMonthDay } from '@/utils/format'
-import type { BillRecord } from '@/types'
+import type { BillRecord, DailyConsumeStat } from '@/types'
 import styles from './index.module.scss'
 
 type TabType = 'consume' | 'settlement'
 type FilterType = 'all' | 'minimum' | 'maximum'
+type ViewType = 'list' | 'calendar'
 
 interface SelectedDish {
   dishId: string
@@ -31,6 +32,11 @@ const BillsPage: React.FC = () => {
     pricingRules,
     getStallSettlements,
     addConsume,
+    getDailyStats,
+    getBillsByDate,
+    getCycleQuotaStats,
+    createMonthlySettlement,
+    hasCurrentCycleSettlement,
   } = useMealStore()
 
   const [activeTab, setActiveTab] = useState<TabType>('consume')
@@ -39,6 +45,10 @@ const BillsPage: React.FC = () => {
   const [activeStallId, setActiveStallId] = useState(stallDishes[0]?.id || '')
   const [selectedMap, setSelectedMap] = useState<Record<string, SelectedDish>>({})
   const [submitting, setSubmitting] = useState(false)
+  const [viewType, setViewType] = useState<ViewType>('list')
+  const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const [showSettlementModal, setShowSettlementModal] = useState(false)
+  const [settling, setSettling] = useState(false)
 
   useDidShow(() => {
     // 每次进入页面刷新一下计算型数据
@@ -129,6 +139,14 @@ const BillsPage: React.FC = () => {
   )
 
   const stallSettlements = useMemo(() => getStallSettlements(), [getStallSettlements, bills])
+  const dailyStats = useMemo(() => getDailyStats(), [getDailyStats, bills])
+  const cycleStats = useMemo(() => getCycleQuotaStats(), [getCycleQuotaStats])
+  const settled = useMemo(() => hasCurrentCycleSettlement(), [hasCurrentCycleSettlement, bills])
+
+  const selectedDateBills = useMemo(() => {
+    if (!selectedDate) return []
+    return getBillsByDate(selectedDate)
+  }, [selectedDate, getBillsByDate, bills])
 
   const openSheet = () => {
     setSelectedMap({})
@@ -189,6 +207,44 @@ const BillsPage: React.FC = () => {
     }
   }
 
+  const handleDateClick = (stat: DailyConsumeStat) => {
+    if (stat.billCount > 0) {
+      setSelectedDate(stat.date)
+    }
+  }
+
+  const closeDateDetail = () => {
+    setSelectedDate(null)
+  }
+
+  const handleSettle = async () => {
+    if (settled) {
+      Taro.showToast({ title: '当前周期已结算', icon: 'none' })
+      return
+    }
+    setSettling(true)
+    try {
+      const result = createMonthlySettlement()
+      if (result.success) {
+        Taro.showToast({ title: '结算成功', icon: 'success' })
+        setShowSettlementModal(false)
+      } else {
+        Taro.showToast({ title: result.message || '结算失败', icon: 'none' })
+      }
+    } catch (e) {
+      console.error('[BillsPage] 结算失败', e)
+      Taro.showToast({ title: '结算失败，请重试', icon: 'none' })
+    } finally {
+      setSettling(false)
+    }
+  }
+
+  const getWeekday = (dateStr: string): string => {
+    const weekdays = ['日', '一', '二', '三', '四', '五', '六']
+    const d = new Date(dateStr)
+    return weekdays[d.getDay()]
+  }
+
   return (
     <View style={{ minHeight: '100vh', position: 'relative' }}>
       <ScrollView
@@ -246,54 +302,156 @@ const BillsPage: React.FC = () => {
                   </Text>
                 </View>
               </View>
-            </View>
-
-            <View className={styles.filterTags}>
-              <View
-                className={`${styles.filterTag} ${filterType === 'all' ? styles.active : ''}`}
-                onClick={() => setFilterType('all')}
-              >
-                <Text>全部</Text>
-              </View>
-              <View
-                className={`${styles.filterTag} ${filterType === 'minimum' ? styles.active : ''}`}
-                onClick={() => setFilterType('minimum')}
-              >
-                <Text>起步价</Text>
-              </View>
-              <View
-                className={`${styles.filterTag} ${filterType === 'maximum' ? styles.active : ''}`}
-                onClick={() => setFilterType('maximum')}
-              >
-                <Text>封顶价</Text>
+              <View className={styles.filterRight}>
+                <View className={styles.viewToggle}>
+                  <View
+                    className={classnames(styles.viewToggleBtn, viewType === 'list' && styles.active)}
+                    onClick={() => setViewType('list')}
+                  >
+                    <Text>📋 列表</Text>
+                  </View>
+                  <View
+                    className={classnames(styles.viewToggleBtn, viewType === 'calendar' && styles.active)}
+                    onClick={() => setViewType('calendar')}
+                  >
+                    <Text>📅 日历</Text>
+                  </View>
+                </View>
               </View>
             </View>
 
-            <View style={{ paddingTop: '16rpx' }}>
-              {Object.keys(groupedBills).length > 0 ? (
-                Object.entries(groupedBills).map(([date, dayBills]) => (
-                  <View key={date}>
-                    <View className={styles.sectionTitle}>
-                      <Text>{formatMonthDay(date)}</Text>
-                      <Text className={styles.sectionDate}>
-                        共{dayBills.length}笔 · ¥
-                        {dayBills.reduce((s, b) => s + b.subsidyAmount, 0).toFixed(2)}
-                      </Text>
+            {!settled && (
+              <View className={styles.settleBar} onClick={() => setShowSettlementModal(true)}>
+                <Text className={styles.settleIcon}>💰</Text>
+                <Text className={styles.settleText}>月末结算</Text>
+                <Text className={styles.settleArrow}>›</Text>
+              </View>
+            )}
+
+            {settled && (
+              <View className={styles.settledBar}>
+                <Text className={styles.settleIcon}>✅</Text>
+                <Text className={styles.settleText}>本周期已结算</Text>
+              </View>
+            )}
+
+            {viewType === 'list' && (
+              <>
+                <View className={styles.filterTags}>
+                  <View
+                    className={`${styles.filterTag} ${filterType === 'all' ? styles.active : ''}`}
+                    onClick={() => setFilterType('all')}
+                  >
+                    <Text>全部</Text>
+                  </View>
+                  <View
+                    className={`${styles.filterTag} ${filterType === 'minimum' ? styles.active : ''}`}
+                    onClick={() => setFilterType('minimum')}
+                  >
+                    <Text>起步价</Text>
+                  </View>
+                  <View
+                    className={`${styles.filterTag} ${filterType === 'maximum' ? styles.active : ''}`}
+                    onClick={() => setFilterType('maximum')}
+                  >
+                    <Text>封顶价</Text>
+                  </View>
+                </View>
+
+                <View style={{ paddingTop: '16rpx' }}>
+                  {Object.keys(groupedBills).length > 0 ? (
+                    Object.entries(groupedBills).map(([date, dayBills]) => (
+                      <View key={date}>
+                        <View className={styles.sectionTitle}>
+                          <Text>{formatMonthDay(date)} 周{getWeekday(date)}</Text>
+                          <Text className={styles.sectionDate}>
+                            共{dayBills.length}笔 · ¥
+                            {dayBills.reduce((s, b) => s + b.subsidyAmount, 0).toFixed(2)}
+                          </Text>
+                        </View>
+                        <View className={styles.billList}>
+                          {dayBills.map(bill => (
+                            <BillItem key={bill.id} bill={bill} />
+                          ))}
+                        </View>
+                      </View>
+                    ))
+                  ) : (
+                    <View className={styles.emptyState}>
+                      <Text className={styles.emptyIcon}>📭</Text>
+                      <Text className={styles.emptyText}>暂无消费记录</Text>
                     </View>
-                    <View className={styles.billList}>
-                      {dayBills.map(bill => (
-                        <BillItem key={bill.id} bill={bill} />
-                      ))}
+                  )}
+                </View>
+              </>
+            )}
+
+            {viewType === 'calendar' && (
+              <View className={styles.calendarSection}>
+                <View className={styles.calendarHeader}>
+                  <Text className={styles.calendarMonth}>
+                    {new Date(quota.cycleStart).getMonth() + 1}月消费日历
+                  </Text>
+                  <View className={styles.calendarLegend}>
+                    <View className={styles.legendItem}>
+                      <View className={styles.legendDot} />
+                      <Text className={styles.legendText}>有消费</Text>
                     </View>
                   </View>
-                ))
-              ) : (
-                <View className={styles.emptyState}>
-                  <Text className={styles.emptyIcon}>📭</Text>
-                  <Text className={styles.emptyText}>暂无消费记录</Text>
                 </View>
-              )}
-            </View>
+
+                <View className={styles.calendarWeekRow}>
+                  {['日', '一', '二', '三', '四', '五', '六'].map(w => (
+                    <View key={w} className={styles.calendarWeekDay}>
+                      <Text>{w}</Text>
+                    </View>
+                  ))}
+                </View>
+
+                <View className={styles.calendarGrid}>
+                  {dailyStats.map(stat => {
+                    const day = new Date(stat.date).getDate()
+                    const hasBills = stat.billCount > 0
+                    const isSelected = selectedDate === stat.date
+                    return (
+                      <View
+                        key={stat.date}
+                        className={classnames(
+                          styles.calendarDay,
+                          hasBills && styles.hasBills,
+                          isSelected && styles.selected
+                        )}
+                        onClick={() => handleDateClick(stat)}
+                      >
+                        <Text className={styles.calendarDayNum}>{day}</Text>
+                        {hasBills && (
+                          <View className={styles.calendarDayAmount}>
+                            <Text>¥{stat.subsidyAmount.toFixed(0)}</Text>
+                          </View>
+                        )}
+                      </View>
+                    )
+                  })}
+                </View>
+
+                <View className={styles.calendarSummary}>
+                  <View className={styles.calendarSumItem}>
+                    <Text className={styles.calendarSumLabel}>总餐补</Text>
+                    <Text className={styles.calendarSumValue}>¥{cycleStats.consumeTotal.toFixed(2)}</Text>
+                  </View>
+                  <View className={styles.calendarSumItem}>
+                    <Text className={styles.calendarSumLabel}>总个人</Text>
+                    <Text className={styles.calendarSumValue}>¥{personalTotal.toFixed(2)}</Text>
+                  </View>
+                  <View className={styles.calendarSumItem}>
+                    <Text className={styles.calendarSumLabel}>总天数</Text>
+                    <Text className={styles.calendarSumValue}>
+                      {dailyStats.filter(s => s.billCount > 0).length} 天
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            )}
           </>
         )}
 
@@ -438,6 +596,110 @@ const BillsPage: React.FC = () => {
               >
                 {submitting ? '提交中...' : '确认下单'}
               </Button>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {selectedDate && (
+        <View className={styles.mask} onClick={closeDateDetail}>
+          <View className={styles.dateDetailSheet} onClick={e => e.stopPropagation()}>
+            <View className={styles.sheetHeader}>
+              <Text className={styles.sheetTitle}>
+                {formatMonthDay(selectedDate)} 消费明细
+              </Text>
+              <Text className={styles.sheetClose} onClick={closeDateDetail}>
+                ×
+              </Text>
+            </View>
+
+            <ScrollView className={styles.sheetBody}>
+              {selectedDateBills.length > 0 ? (
+                <View className={styles.billList}>
+                  {selectedDateBills.map(bill => (
+                    <BillItem key={bill.id} bill={bill} />
+                  ))}
+                </View>
+              ) : (
+                <View className={styles.emptyState}>
+                  <Text className={styles.emptyIcon}>📭</Text>
+                  <Text className={styles.emptyText}>当日暂无消费记录</Text>
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      )}
+
+      {showSettlementModal && (
+        <View className={styles.mask} onClick={() => setShowSettlementModal(false)}>
+          <View className={styles.modal} onClick={e => e.stopPropagation()}>
+            <View className={styles.modalHeader}>
+              <Text className={styles.modalTitle}>月末结算确认</Text>
+            </View>
+
+            <View className={styles.modalBody}>
+              <Text className={styles.modalPeriod}>
+                结算周期：{formatDate(quota.cycleStart)} 至 {formatDate(quota.cycleEnd)}
+              </Text>
+
+              <View className={styles.modalItem}>
+                <Text className={styles.modalLabel}>额度发放</Text>
+                <Text className={styles.modalValue} style={{ color: '#00B42A' }}>
+                  +¥{cycleStats.grantTotal.toFixed(2)}
+                </Text>
+              </View>
+              <View className={styles.modalItem}>
+                <Text className={styles.modalLabel}>餐补消费</Text>
+                <Text className={styles.modalValue} style={{ color: '#F53F3F' }}>
+                  -¥{cycleStats.consumeTotal.toFixed(2)}
+                </Text>
+              </View>
+              <View className={styles.modalItem}>
+                <Text className={styles.modalLabel}>结转金额</Text>
+                <Text className={styles.modalValue} style={{ color: cycleStats.carryOverTotal >= 0 ? '#00B42A' : '#F53F3F' }}>
+                  {cycleStats.carryOverTotal >= 0 ? '+' : ''}¥{cycleStats.carryOverTotal.toFixed(2)}
+                </Text>
+              </View>
+              <View className={styles.modalItem}>
+                <Text className={styles.modalLabel}>额度调整</Text>
+                <Text className={styles.modalValue} style={{ color: cycleStats.adjustTotal >= 0 ? '#00B42A' : '#F53F3F' }}>
+                  {cycleStats.adjustTotal >= 0 ? '+' : ''}¥{cycleStats.adjustTotal.toFixed(2)}
+                </Text>
+              </View>
+              <View className={styles.modalItem}>
+                <Text className={styles.modalLabel}>个人支付合计</Text>
+                <Text className={styles.modalValue}>¥{personalTotal.toFixed(2)}</Text>
+              </View>
+              <View className={styles.modalItem}>
+                <Text className={styles.modalLabel}>账单笔数</Text>
+                <Text className={styles.modalValue}>{monthCount} 笔</Text>
+              </View>
+
+              <View className={styles.modalDivider} />
+
+              <View className={styles.modalItem}>
+                <Text className={styles.modalLabel}>剩余额度</Text>
+                <Text className={styles.modalValue} style={{ color: '#0FC6C2', fontSize: '40rpx', fontWeight: 'bold' }}>
+                  ¥{quota.remainingQuota.toFixed(2)}
+                </Text>
+              </View>
+
+              <Text className={styles.modalTip}>
+                确认结算后将生成结算记录，记录页可查。结算后仍可继续消费。
+              </Text>
+            </View>
+
+            <View className={styles.modalFooter}>
+              <View className={styles.modalCancel} onClick={() => setShowSettlementModal(false)}>
+                <Text>取消</Text>
+              </View>
+              <View
+                className={classnames(styles.modalConfirm, settling && styles.disabled)}
+                onClick={!settling ? handleSettle : undefined}
+              >
+                <Text>{settling ? '结算中...' : '确认结算'}</Text>
+              </View>
             </View>
           </View>
         </View>

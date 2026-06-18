@@ -485,3 +485,330 @@
   font-size: $font-size-sm;
   color: $color-text-tertiary;
 }
+
+.filterRight {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.viewToggle {
+  display: flex;
+  background-color: $color-bg-card;
+  border-radius: $radius-round;
+  padding: 6rpx;
+  gap: 8rpx;
+}
+
+.viewToggleBtn {
+  padding: 10rpx 24rpx;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  border-radius: $radius-round;
+  transition: all $transition-fast;
+
+  &.active {
+    background-color: $color-primary;
+    color: $color-text-white;
+  }
+}
+
+.settleBar {
+  display: flex;
+  align-items: center;
+  margin: 0 $page-padding $spacing-md;
+  padding: 24rpx;
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-card;
+  border: 2rpx dashed $color-primary;
+
+  &:active {
+    opacity: 0.85;
+  }
+}
+
+.settleIcon {
+  font-size: 40rpx;
+  margin-right: 16rpx;
+}
+
+.settleText {
+  flex: 1;
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  color: $color-primary;
+}
+
+.settleArrow {
+  font-size: 36rpx;
+  color: $color-text-tertiary;
+}
+
+.settledBar {
+  display: flex;
+  align-items: center;
+  margin: 0 $page-padding $spacing-md;
+  padding: 24rpx;
+  background-color: rgba(0, 180, 42, 0.08);
+  border-radius: $radius-lg;
+  border: 2rpx solid rgba(0, 180, 42, 0.3);
+}
+
+.calendarSection {
+  margin: 0 $page-padding;
+  padding: $spacing-lg;
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-card;
+}
+
+.calendarHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: $spacing-md;
+}
+
+.calendarMonth {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+}
+
+.calendarLegend {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+}
+
+.legendDot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background-color: $color-primary;
+}
+
+.legendText {
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+}
+
+.calendarWeekRow {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 16rpx;
+}
+
+.calendarWeekDay {
+  text-align: center;
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+  padding: 12rpx 0;
+}
+
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8rpx;
+  margin-bottom: $spacing-lg;
+}
+
+.calendarDay {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-md;
+  transition: all $transition-fast;
+  padding: 4rpx;
+
+  &.hasBills {
+    background-color: $color-primary-bg;
+    cursor: pointer;
+  }
+
+  &.selected {
+    background-color: $color-primary;
+  }
+
+  &.selected .calendarDayNum,
+  &.selected .calendarDayAmount {
+    color: $color-text-white;
+  }
+
+  &:active {
+    opacity: 0.85;
+  }
+}
+
+.calendarDayNum {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  color: $color-text-primary;
+  margin-bottom: 2rpx;
+}
+
+.calendarDayAmount {
+  font-size: 20rpx;
+  color: $color-primary;
+  font-weight: $font-weight-medium;
+}
+
+.calendarSummary {
+  display: flex;
+  gap: 16rpx;
+  padding-top: $spacing-md;
+  border-top: 1rpx solid $color-divider;
+}
+
+.calendarSumItem {
+  flex: 1;
+  text-align: center;
+}
+
+.calendarSumLabel {
+  display: block;
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+  margin-bottom: 6rpx;
+}
+
+.calendarSumValue {
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+}
+
+.dateDetailSheet {
+  background-color: $color-bg-page;
+  border-radius: $radius-xl $radius-xl 0 0;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  animation: slideUp 0.25s ease;
+}
+
+.modal {
+  position: fixed;
+  left: 10%;
+  right: 10%;
+  top: 50%;
+  transform: translateY(-50%);
+  background-color: $color-bg-card;
+  border-radius: $radius-xl;
+  z-index: 300;
+  overflow: hidden;
+  animation: modalIn 0.25s ease;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(-40%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+}
+
+.modalHeader {
+  padding: 32rpx;
+  border-bottom: 1rpx solid $color-divider;
+  text-align: center;
+}
+
+.modalTitle {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+}
+
+.modalBody {
+  padding: 32rpx;
+  overflow-y: auto;
+}
+
+.modalPeriod {
+  display: block;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  margin-bottom: 24rpx;
+  text-align: center;
+}
+
+.modalItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16rpx 0;
+}
+
+.modalLabel {
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+}
+
+.modalValue {
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+}
+
+.modalDivider {
+  height: 1rpx;
+  background-color: $color-divider;
+  margin: 16rpx 0;
+}
+
+.modalTip {
+  display: block;
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+  margin-top: 24rpx;
+  line-height: 1.6;
+}
+
+.modalFooter {
+  display: flex;
+  border-top: 1rpx solid $color-divider;
+}
+
+.modalCancel,
+.modalConfirm {
+  flex: 1;
+  padding: 28rpx;
+  text-align: center;
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  transition: all $transition-fast;
+
+  &:active {
+    opacity: 0.7;
+  }
+
+  &.disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
+.modalCancel {
+  color: $color-text-secondary;
+  border-right: 1rpx solid $color-divider;
+}
+
+.modalConfirm {
+  color: $color-primary;
+}

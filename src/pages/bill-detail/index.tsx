@@ -94,7 +94,7 @@ const BillDetailPage: React.FC = () => {
             <View className={styles.summaryRow}>
               <Text className={styles.summaryLabel}>超封顶个人付</Text>
               <Text className={styles.summaryValue}>
-                ¥{round2(bill.originalAmount - pricingRules.maximumPrice).toFixed(2)}
+                ¥{bill.personalBreakdown.overMaximum.toFixed(2)}
               </Text>
             </View>
             <View className={styles.summaryRow}>
@@ -118,20 +118,20 @@ const BillDetailPage: React.FC = () => {
           </Text>
         </View>
 
-        {bill.pricingRuleApplied === 'maximum' && (
+        {bill.personalBreakdown.overMaximum > 0 && (
           <View className={styles.summaryRow}>
             <Text className={styles.summaryLabel}>其中：超封顶个人承担</Text>
             <Text className={styles.summaryValue}>
-              ¥{round2(bill.originalAmount - pricingRules.maximumPrice).toFixed(2)}
+              ¥{bill.personalBreakdown.overMaximum.toFixed(2)}
             </Text>
           </View>
         )}
 
-        {round2(bill.actualAmount - bill.subsidyAmount) > 0 && (
+        {bill.personalBreakdown.insufficientQuota > 0 && (
           <View className={styles.summaryRow}>
             <Text className={styles.summaryLabel}>其中：额度不足个人补</Text>
             <Text className={styles.summaryValue}>
-              ¥{round2(bill.actualAmount - bill.subsidyAmount).toFixed(2)}
+              ¥{bill.personalBreakdown.insufficientQuota.toFixed(2)}
             </Text>
           </View>
         )}

@@ -23,7 +23,8 @@ const RecordItem: React.FC<RecordItemProps> = ({ type, record, levelRecord }) =>
       adjust: styles.iconAdjust,
       carry_over: styles.iconCarryOver,
       refund: styles.iconRefund,
-    }[record.type]
+      settlement: styles.iconSettlement,
+    }[record.type] || styles.iconAdjust
 
     const iconMap = {
       grant: '+',
@@ -31,7 +32,8 @@ const RecordItem: React.FC<RecordItemProps> = ({ type, record, levelRecord }) =>
       adjust: '±',
       carry_over: '↻',
       refund: '↩',
-    }
+      settlement: '✓',
+    } as Record<string, string>
 
     return (
       <View className={styles.recordItem}>

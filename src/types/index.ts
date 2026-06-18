@@ -35,17 +35,24 @@ export interface QuotaAccount {
   cycleEnd: string
 }
 
+// 个人支付拆分
+export interface PersonalBreakdown {
+  overMaximum: number
+  insufficientQuota: number
+}
+
 // 额度变更记录
 export interface QuotaRecord {
   id: string
   employeeId: string
-  type: 'grant' | 'consume' | 'refund' | 'adjust' | 'carry_over'
+  type: 'grant' | 'consume' | 'refund' | 'adjust' | 'carry_over' | 'settlement'
   typeName: string
   amount: number
   balanceAfter: number
   reason: string
   operator?: string
   relatedBillId?: string
+  relatedSettlementId?: string
   createdAt: string
 }
 
@@ -98,6 +105,7 @@ export interface BillRecord {
   actualAmount: number
   subsidyAmount: number
   personalAmount: number
+  personalBreakdown: PersonalBreakdown
   pricingRuleApplied: 'none' | 'minimum' | 'maximum' | 'both'
   pricingRuleNote?: string
   paymentMethod: 'quota' | 'mixed' | 'personal'
@@ -143,6 +151,37 @@ export interface HomeStats {
   todayCount: number
   monthCount: number
   remainingDays: number
+}
+
+// 月度结算单
+export interface MonthlySettlement {
+  id: string
+  employeeId: string
+  employeeName: string
+  period: string
+  cycleStart: string
+  cycleEnd: string
+  grantTotal: number
+  consumeTotal: number
+  carryOverTotal: number
+  adjustTotal: number
+  personalTotal: number
+  remainingQuota: number
+  billCount: number
+  billIds: string[]
+  operator?: string
+  status: 'confirmed'
+  createdAt: string
+  confirmedAt: string
+}
+
+// 每日消费统计
+export interface DailyConsumeStat {
+  date: string
+  billCount: number
+  subsidyAmount: number
+  personalAmount: number
+  totalAmount: number
 }
 
 // 通用分页结果

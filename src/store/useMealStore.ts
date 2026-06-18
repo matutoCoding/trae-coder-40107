@@ -11,6 +11,8 @@ import type {
   HomeStats,
   StallSettlement,
   ConsumeItem,
+  MonthlySettlement,
+  DailyConsumeStat,
 } from '@/types'
 import { currentUser, userQuota, homeStats } from '@/data/mockUser'
 import { billList } from '@/data/mockBills'
@@ -114,6 +116,7 @@ interface MealState {
   bills: BillRecord[]
   quotaRecords: QuotaRecord[]
   levelChangeRecords: LevelChangeRecord[]
+  monthlySettlements: MonthlySettlement[]
   levelConfigs: typeof levelConfigs
   pricingRules: typeof pricingRules
   levelChangeRules: typeof levelChangeRules
@@ -133,6 +136,14 @@ interface MealState {
   }
 
   getHomeStats: () => HomeStats
+
+  getDailyStats: () => DailyConsumeStat[]
+
+  getBillsByDate: (date: string) => BillRecord[]
+
+  createMonthlySettlement: () => { success: boolean; settlement?: MonthlySettlement; message?: string }
+
+  hasCurrentCycleSettlement: () => boolean
 
   addConsume: (params: {
     stallId: string
@@ -189,6 +200,7 @@ const useMealStore = create<MealState>()(
       bills: billList,
       quotaRecords,
       levelChangeRecords,
+      monthlySettlements: [],
       levelConfigs,
       pricingRules,
       levelChangeRules,
@@ -239,17 +251,20 @@ const useMealStore = create<MealState>()(
           return t.isAfter(start.subtract(1, 'second')) && t.isBefore(end.add(1, 'second'))
         })
 
+        // 排除 settlement 类型，只统计实际影响余额的记录
+        const effectiveRecords = recordsInCycle.filter(r => r.type !== 'settlement')
+
         const grantTotal = round2(
-          recordsInCycle.filter(r => r.type === 'grant').reduce((s, r) => s + r.amount, 0)
+          effectiveRecords.filter(r => r.type === 'grant').reduce((s, r) => s + r.amount, 0)
         )
         const consumeTotal = round2(
-          Math.abs(recordsInCycle.filter(r => r.type === 'consume').reduce((s, r) => s + r.amount, 0))
+          Math.abs(effectiveRecords.filter(r => r.type === 'consume').reduce((s, r) => s + r.amount, 0))
         )
         const carryOverTotal = round2(
-          recordsInCycle.filter(r => r.type === 'carry_over').reduce((s, r) => s + r.amount, 0)
+          effectiveRecords.filter(r => r.type === 'carry_over').reduce((s, r) => s + r.amount, 0)
         )
         const adjustTotal = round2(
-          recordsInCycle.filter(r => r.type === 'adjust').reduce((s, r) => s + r.amount, 0)
+          effectiveRecords.filter(r => r.type === 'adjust').reduce((s, r) => s + r.amount, 0)
         )
 
         return { grantTotal, consumeTotal, carryOverTotal, adjustTotal, recordsInCycle }
@@ -281,10 +296,158 @@ const useMealStore = create<MealState>()(
         }
       },
 
+      // 获取当前额度周期内每日消费统计
+      getDailyStats: (): DailyConsumeStat[] => {
+        const { bills, quota } = get()
+        const start = dayjs(quota.cycleStart)
+        const end = dayjs(quota.cycleEnd)
+        const totalDays = end.diff(start, 'day') + 1
+
+        const map = new Map<string, DailyConsumeStat>()
+
+        // 先初始化所有日期
+        for (let i = 0; i < totalDays; i++) {
+          const d = start.add(i, 'day').format('YYYY-MM-DD')
+          map.set(d, {
+            date: d,
+            billCount: 0,
+            subsidyAmount: 0,
+            personalAmount: 0,
+            totalAmount: 0,
+          })
+        }
+
+        // 再累加账单数据
+        bills.forEach(bill => {
+          if (bill.status !== 'success') return
+          const d = dayjs(bill.consumeTime).format('YYYY-MM-DD')
+          const stat = map.get(d)
+          if (stat) {
+            stat.billCount += 1
+            stat.subsidyAmount = round2(stat.subsidyAmount + bill.subsidyAmount)
+            stat.personalAmount = round2(stat.personalAmount + bill.personalAmount)
+            stat.totalAmount = round2(stat.totalAmount + bill.originalAmount)
+          }
+        })
+
+        return Array.from(map.values()).sort((a, b) =>
+          new Date(a.date).getTime() - new Date(b.date).getTime()
+        )
+      },
+
+      // 按日期获取账单
+      getBillsByDate: (date: string): BillRecord[] => {
+        const { bills } = get()
+        return bills
+          .filter(b => dayjs(b.consumeTime).format('YYYY-MM-DD') === date && b.status === 'success')
+          .sort((a, b) => new Date(b.consumeTime).getTime() - new Date(a.consumeTime).getTime())
+      },
+
+      // 检查当前周期是否已结算
+      hasCurrentCycleSettlement: (): boolean => {
+        const { monthlySettlements, quota } = get()
+        return monthlySettlements.some(
+          s => s.cycleStart === quota.cycleStart && s.cycleEnd === quota.cycleEnd
+        )
+      },
+
+      // 创建月度结算
+      createMonthlySettlement: () => {
+        const state = get()
+        const { quota, bills, quotaRecords, user } = state
+
+        if (state.hasCurrentCycleSettlement()) {
+          return { success: false, message: '当前周期已结算，请勿重复操作' }
+        }
+
+        const nowStr = dayjs().format('YYYY-MM-DD HH:mm:ss')
+        const start = dayjs(quota.cycleStart)
+        const end = dayjs(quota.cycleEnd).endOf('day')
+
+        // 1. 汇总周期内账单
+        const cycleBills = bills.filter(b => {
+          const t = dayjs(b.consumeTime)
+          return t.isAfter(start.subtract(1, 'second')) && t.isBefore(end.add(1, 'second')) && b.status === 'success'
+        })
+
+        // 2. 调用已有的 getCycleQuotaStats 获取统计
+        const cycleStats = state.getCycleQuotaStats()
+        const { grantTotal, consumeTotal, carryOverTotal, adjustTotal } = cycleStats
+
+        // 3. 计算个人支付总额
+        const personalTotal = round2(cycleBills.reduce((s, b) => s + b.personalAmount, 0))
+
+        // 4. 创建结算单
+        const settlementId = genId('ms')
+        const settlement: MonthlySettlement = {
+          id: settlementId,
+          employeeId: user.id,
+          employeeName: user.name,
+          period: start.format('YYYY-MM'),
+          cycleStart: quota.cycleStart,
+          cycleEnd: quota.cycleEnd,
+          grantTotal,
+          consumeTotal,
+          carryOverTotal,
+          adjustTotal,
+          personalTotal,
+          remainingQuota: round2(quota.remainingQuota),
+          billCount: cycleBills.length,
+          billIds: cycleBills.map(b => b.id),
+          operator: '员工确认',
+          status: 'confirmed',
+          createdAt: nowStr,
+          confirmedAt: nowStr,
+        }
+
+        // 5. 创建结算记录（不影响余额，仅作为标记）
+        const settlementRecord: QuotaRecord = {
+          id: genId('qr'),
+          employeeId: user.id,
+          type: 'settlement',
+          typeName: '月度结算',
+          amount: 0,
+          balanceAfter: round2(quota.remainingQuota),
+          reason: `${start.format('YYYY年MM月')}月度结算完成，共${cycleBills.length}笔账单`,
+          relatedSettlementId: settlementId,
+          createdAt: nowStr,
+        }
+
+        // 6. 更新状态
+        set({
+          monthlySettlements: [settlement, ...state.monthlySettlements],
+          quotaRecords: [settlementRecord, ...state.quotaRecords],
+        })
+
+        console.log('[MealStore] 月度结算完成', {
+          settlementId,
+          period: settlement.period,
+          billCount: cycleBills.length,
+          grantTotal,
+          consumeTotal,
+          personalTotal,
+        })
+
+        return { success: true, settlement }
+      },
+
       // 新增消费
       addConsume: ({ stallId, stallName, items }) => {
+        const state = get()
+
+        // 确保消费日期落在当前额度周期内
+        // 如果当前日期早于 cycleStart，使用 cycleStart；晚于 cycleEnd 使用 cycleEnd
+        const now = dayjs()
+        const cycleStart = dayjs(state.quota.cycleStart)
+        const cycleEnd = dayjs(state.quota.cycleEnd)
+        let consumeDate = now
+        if (now.isBefore(cycleStart, 'day')) {
+          consumeDate = cycleStart.hour(12).minute(0).second(0)
+        } else if (now.isAfter(cycleEnd, 'day')) {
+          consumeDate = cycleEnd.hour(12).minute(0).second(0)
+        }
+        const consumeTimeStr = consumeDate.format('YYYY-MM-DD HH:mm:ss')
         const nowStr = dayjs().format('YYYY-MM-DD HH:mm:ss')
-        const now = new Date().getTime()
 
         // 1. 组装菜品明细
         const consumeItems: ConsumeItem[] = items.map(it => ({
@@ -301,7 +464,6 @@ const useMealStore = create<MealState>()(
           return { success: false, message: '请选择菜品' }
         }
 
-        const state = get()
         const rules = state.pricingRules
 
         // 3. 起步价/封顶价 -> 得到用于餐补计算的金额（actualAmount）
@@ -322,6 +484,12 @@ const useMealStore = create<MealState>()(
         //   以 37 元为例：original=37, actual=30, overMax=7。若剩余额度够，则 subsidy=30, personal=0 -> 总个人=7，original=30+7 ✓
         //   如果剩 10 元：subsidy=10, personal=20(=30-10)，总个人=7+20=27，10+27=37 ✓
         const finalPersonalAmount = round2(overMax + personalAmount)
+
+        // 个人支付拆分
+        const personalBreakdown = {
+          overMaximum: overMax,
+          insufficientQuota: round2(personalAmount),
+        }
 
         // 最终的支付方式（综合看）
         let finalPaymentMethod: BillRecord['paymentMethod']
@@ -350,12 +518,13 @@ const useMealStore = create<MealState>()(
           stallId,
           stallName,
           billNo: genBillNo(),
-          consumeTime: nowStr,
+          consumeTime: consumeTimeStr,
           items: consumeItems,
           originalAmount,
           actualAmount,
           subsidyAmount,
           personalAmount: finalPersonalAmount,
+          personalBreakdown,
           pricingRuleApplied: ruleApplied,
           pricingRuleNote: finalRuleNote || undefined,
           paymentMethod: finalPaymentMethod,
@@ -419,6 +588,7 @@ const useMealStore = create<MealState>()(
         bills: state.bills,
         quotaRecords: state.quotaRecords,
         stats: state.stats,
+        monthlySettlements: state.monthlySettlements,
       }),
       onRehydrateStorage: () => state => {
         console.log('[MealStore] 持久化数据已恢复')
