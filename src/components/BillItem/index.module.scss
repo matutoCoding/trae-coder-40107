@@ -1,0 +1,117 @@
+@use '@/styles/variables.scss' as *;
+
+.billItem {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  margin-bottom: $spacing-md;
+  box-shadow: $shadow-card;
+  transition: all $transition-base;
+
+  &:active {
+    opacity: 0.9;
+    transform: scale(0.99);
+  }
+
+  .billHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20rpx;
+  }
+
+  .stallName {
+    font-size: $font-size-lg;
+    font-weight: $font-weight-semibold;
+    color: $color-text-primary;
+    @include text-ellipsis;
+    flex: 1;
+    margin-right: 16rpx;
+  }
+
+  .billAmount {
+    font-size: $font-size-xl;
+    font-weight: $font-weight-bold;
+    color: $color-amount;
+    white-space: nowrap;
+  }
+
+  .billBody {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .billInfo {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .billItems {
+    font-size: $font-size-sm;
+    color: $color-text-secondary;
+    @include text-ellipsis;
+    margin-bottom: 8rpx;
+  }
+
+  .billMeta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12rpx;
+  }
+
+  .metaItem {
+    font-size: $font-size-xs;
+    color: $color-text-tertiary;
+    display: flex;
+    align-items: center;
+  }
+
+  .ruleTag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2rpx 10rpx;
+    border-radius: $radius-xs;
+    font-size: 20rpx;
+    line-height: 1.5;
+
+    &.minimum {
+      background-color: $color-warning-bg;
+      color: $color-warning;
+    }
+
+    &.maximum {
+      background-color: $color-error-bg;
+      color: $color-error;
+    }
+  }
+
+  .paymentTag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2rpx 10rpx;
+    border-radius: $radius-xs;
+    font-size: 20rpx;
+    background-color: $color-primary-bg;
+    color: $color-primary;
+    line-height: 1.5;
+
+    &.mixed {
+      background-color: $color-warning-bg;
+      color: $color-warning;
+    }
+
+    &.personal {
+      background-color: $color-error-bg;
+      color: $color-error;
+    }
+  }
+
+  .billTime {
+    font-size: $font-size-xs;
+    color: $color-text-tertiary;
+    white-space: nowrap;
+    margin-left: 16rpx;
+  }
+}

@@ -1,0 +1,221 @@
+@use '@/styles/variables.scss' as *;
+
+.billsPage {
+  min-height: 100vh;
+  background-color: $color-bg-page;
+  padding-bottom: 40rpx;
+}
+
+.statsSection {
+  background: linear-gradient(135deg, $color-primary 0%, $color-primary-dark 100%);
+  padding: 32rpx $page-padding 48rpx;
+  border-radius: 0 0 32rpx 32rpx;
+  margin-bottom: -24rpx;
+}
+
+.statsTitle {
+  font-size: $font-size-md;
+  color: rgba(255, 255, 255, 0.9);
+  margin-bottom: 16rpx;
+}
+
+.statsAmount {
+  font-size: 64rpx;
+  font-weight: $font-weight-bold;
+  color: $color-text-white;
+  line-height: 1;
+  margin-bottom: 24rpx;
+
+  .unit {
+    font-size: 28rpx;
+    font-weight: $font-weight-normal;
+    margin-left: 8rpx;
+  }
+}
+
+.statsRow {
+  display: flex;
+  gap: 24rpx;
+}
+
+.statItem {
+  flex: 1;
+  background-color: rgba(255, 255, 255, 0.15);
+  border-radius: $radius-md;
+  padding: 20rpx;
+}
+
+.statItemLabel {
+  font-size: $font-size-xs;
+  color: rgba(255, 255, 255, 0.8);
+  margin-bottom: 8rpx;
+}
+
+.statItemValue {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-white;
+}
+
+.tabBar {
+  display: flex;
+  background-color: $color-bg-card;
+  margin: 0 $page-padding;
+  border-radius: $radius-lg;
+  padding: 8rpx;
+  box-shadow: $shadow-card;
+  position: relative;
+  z-index: 1;
+}
+
+.tabItem {
+  flex: 1;
+  text-align: center;
+  padding: 20rpx 0;
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+  border-radius: $radius-md;
+  transition: all $transition-fast;
+
+  &.active {
+    color: $color-primary;
+    font-weight: $font-weight-semibold;
+    background-color: $color-primary-bg;
+  }
+}
+
+.filterBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx $page-padding 16rpx;
+}
+
+.filterLeft {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.dateSelector {
+  display: flex;
+  align-items: center;
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  font-weight: $font-weight-medium;
+}
+
+.filterTags {
+  display: flex;
+  gap: 12rpx;
+}
+
+.filterTag {
+  padding: 8rpx 20rpx;
+  border-radius: $radius-round;
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+  background-color: $color-bg-card;
+  border: 1rpx solid transparent;
+  transition: all $transition-fast;
+
+  &.active {
+    color: $color-primary;
+    border-color: $color-primary;
+    background-color: $color-primary-bg;
+  }
+}
+
+.billList {
+  padding: 0 $page-padding;
+}
+
+.sectionTitle {
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  padding: 24rpx $page-padding 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sectionDate {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+  font-weight: $font-weight-normal;
+}
+
+.stallSection {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  margin: 0 $page-padding $spacing-md;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+}
+
+.stallHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+  padding-bottom: 16rpx;
+  border-bottom: 1rpx solid $color-divider;
+}
+
+.stallName {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+}
+
+.stallAmount {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-bold;
+  color: $color-amount;
+}
+
+.stallStats {
+  display: flex;
+  justify-content: space-between;
+}
+
+.stallStat {
+  text-align: center;
+  flex: 1;
+
+  &:not(:last-child) {
+    border-right: 1rpx solid $color-divider;
+  }
+}
+
+.stallStatValue {
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: 4rpx;
+}
+
+.stallStatLabel {
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx 0;
+}
+
+.emptyIcon {
+  font-size: 120rpx;
+  margin-bottom: 24rpx;
+  opacity: 0.5;
+}
+
+.emptyText {
+  font-size: $font-size-md;
+  color: $color-text-tertiary;
+}

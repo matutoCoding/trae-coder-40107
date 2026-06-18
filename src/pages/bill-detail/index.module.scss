@@ -1,0 +1,218 @@
+@use '@/styles/variables.scss' as *;
+
+.detailPage {
+  min-height: 100vh;
+  background-color: $color-bg-page;
+  padding-bottom: 40rpx;
+}
+
+.amountSection {
+  background: linear-gradient(135deg, $color-primary 0%, $color-primary-dark 100%);
+  padding: 48rpx $page-padding;
+  text-align: center;
+  color: $color-text-white;
+}
+
+.amountLabel {
+  font-size: $font-size-md;
+  opacity: 0.9;
+  margin-bottom: 16rpx;
+}
+
+.amountValue {
+  font-size: 72rpx;
+  font-weight: $font-weight-bold;
+  line-height: 1;
+  margin-bottom: 12rpx;
+
+  .unit {
+    font-size: 32rpx;
+    font-weight: $font-weight-normal;
+    margin-right: 4rpx;
+  }
+}
+
+.amountSub {
+  font-size: $font-size-sm;
+  opacity: 0.8;
+}
+
+.statusTag {
+  display: inline-block;
+  padding: 6rpx 20rpx;
+  border-radius: $radius-round;
+  background-color: rgba(255, 255, 255, 0.2);
+  font-size: $font-size-sm;
+  margin-top: 16rpx;
+}
+
+.card {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  margin: 24rpx $page-padding;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+}
+
+.cardTitle {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: 24rpx;
+  display: flex;
+  align-items: center;
+
+  &::before {
+    content: '';
+    width: 6rpx;
+    height: 28rpx;
+    background-color: $color-primary;
+    border-radius: $radius-xs;
+    margin-right: 16rpx;
+  }
+}
+
+.infoRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid $color-divider;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.infoLabel {
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+  flex-shrink: 0;
+  margin-right: 24rpx;
+}
+
+.infoValue {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  text-align: right;
+  flex: 1;
+  word-break: break-all;
+}
+
+.itemList {
+  padding: 0;
+}
+
+.itemRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid $color-divider;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.itemInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.itemName {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  margin-bottom: 4rpx;
+}
+
+.itemSpec {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+}
+
+.itemAmount {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  font-weight: $font-weight-medium;
+  white-space: nowrap;
+  margin-left: 16rpx;
+}
+
+.ruleNotice {
+  background-color: $color-warning-bg;
+  border-radius: $radius-md;
+  padding: 20rpx 24rpx;
+  margin-top: 16rpx;
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+}
+
+.ruleIcon {
+  font-size: 28rpx;
+  flex-shrink: 0;
+  margin-top: 2rpx;
+}
+
+.ruleText {
+  flex: 1;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  line-height: 1.6;
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12rpx 0;
+}
+
+.summaryLabel {
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+}
+
+.summaryValue {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+}
+
+.totalRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 20rpx;
+  margin-top: 12rpx;
+  border-top: 2rpx solid $color-divider;
+}
+
+.totalLabel {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+}
+
+.totalValue {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  color: $color-amount;
+}
+
+.footerTip {
+  text-align: center;
+  padding: 32rpx $page-padding;
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx 0;
+  font-size: $font-size-md;
+  color: $color-text-tertiary;
+}

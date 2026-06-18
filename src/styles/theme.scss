@@ -1,0 +1,52 @@
+// ============================================
+// 主题配色变量
+// ============================================
+
+// 品牌主题色：蓝绿色系，清新专业
+$color-primary: #0fc6c2;
+$color-primary-light: #3dd4d0;
+$color-primary-dark: #0aa39f;
+$color-primary-bg: rgba(15, 198, 194, 0.08);
+
+// 辅助色：品牌蓝
+$color-secondary: #165dff;
+$color-secondary-light: #4080ff;
+$color-secondary-bg: rgba(22, 93, 255, 0.08);
+
+// 功能色
+$color-success: #00b42a;
+$color-success-bg: rgba(0, 180, 42, 0.08);
+$color-warning: #ff7d00;
+$color-warning-bg: rgba(255, 125, 0, 0.08);
+$color-error: #f53f3f;
+$color-error-bg: rgba(245, 63, 63, 0.08);
+$color-info: #165dff;
+$color-info-bg: rgba(22, 93, 255, 0.08);
+
+// 背景色
+$color-bg-page: #f7f8fa;
+$color-bg-card: #ffffff;
+$color-bg-hover: #f2f3f5;
+$color-bg-tag: #f2f3f5;
+
+// 文本色
+$color-text-primary: #1d2129;
+$color-text-secondary: #4e5969;
+$color-text-tertiary: #86909c;
+$color-text-disabled: #c9cdd4;
+$color-text-white: #ffffff;
+
+// 边框色
+$color-border: #e5e6eb;
+$color-divider: #f2f3f5;
+
+// 业务色：金额
+$color-amount: #f53f3f;
+$color-amount-positive: #00b42a;
+$color-amount-negative: #f53f3f;
+
+// 等级色
+$color-level-gold: #ffb400;
+$color-level-silver: #c0c4cc;
+$color-level-bronze: #d68e51;
+$color-level-normal: #86909c;

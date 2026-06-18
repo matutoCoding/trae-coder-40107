@@ -1,0 +1,135 @@
+@use '@/styles/variables.scss' as *;
+
+.recordItem {
+  display: flex;
+  align-items: flex-start;
+  padding: $spacing-lg 0;
+  border-bottom: 1rpx solid $color-divider;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  .recordIcon {
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: $radius-round;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32rpx;
+    margin-right: $spacing-md;
+    flex-shrink: 0;
+    margin-top: 4rpx;
+  }
+
+  .recordContent {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .recordHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8rpx;
+  }
+
+  .recordTitle {
+    font-size: $font-size-md;
+    font-weight: $font-weight-medium;
+    color: $color-text-primary;
+    @include text-ellipsis;
+    flex: 1;
+    margin-right: 16rpx;
+  }
+
+  .recordAmount {
+    font-size: $font-size-lg;
+    font-weight: $font-weight-semibold;
+    white-space: nowrap;
+
+    &.positive {
+      color: $color-amount-positive;
+    }
+
+    &.negative {
+      color: $color-amount-negative;
+    }
+  }
+
+  .recordDesc {
+    font-size: $font-size-sm;
+    color: $color-text-secondary;
+    margin-bottom: 8rpx;
+    @include text-ellipsis;
+  }
+
+  .recordMeta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .recordTime {
+    font-size: $font-size-xs;
+    color: $color-text-tertiary;
+  }
+
+  .recordBalance {
+    font-size: $font-size-xs;
+    color: $color-text-tertiary;
+  }
+
+  .levelChange {
+    display: flex;
+    align-items: center;
+    margin-top: 8rpx;
+
+    .levelFrom,
+    .levelTo {
+      font-size: $font-size-sm;
+    }
+
+    .levelArrow {
+      margin: 0 12rpx;
+      color: $color-text-tertiary;
+      font-size: $font-size-sm;
+    }
+  }
+}
+
+.iconGrant {
+  background-color: $color-success-bg;
+  color: $color-success;
+}
+
+.iconConsume {
+  background-color: $color-error-bg;
+  color: $color-error;
+}
+
+.iconAdjust {
+  background-color: $color-warning-bg;
+  color: $color-warning;
+}
+
+.iconCarryOver {
+  background-color: $color-primary-bg;
+  color: $color-primary;
+}
+
+.iconRefund {
+  background-color: $color-info-bg;
+  color: $color-info;
+}
+
+.iconUpgrade {
+  background-color: $color-success-bg;
+  color: $color-success;
+}
+
+.iconDowngrade {
+  background-color: $color-error-bg;
+  color: $color-error;
+}

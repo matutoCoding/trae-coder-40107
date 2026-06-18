@@ -1,0 +1,267 @@
+@use '@/styles/variables.scss' as *;
+
+.pricingPage {
+  min-height: 100vh;
+  background-color: $color-bg-page;
+  padding-bottom: 40rpx;
+}
+
+.header {
+  background: linear-gradient(135deg, $color-secondary 0%, #4080ff 100%);
+  padding: 48rpx $page-padding;
+  color: $color-text-white;
+}
+
+.headerTitle {
+  font-size: $font-size-xxl;
+  font-weight: $font-weight-bold;
+  margin-bottom: 12rpx;
+}
+
+.headerDesc {
+  font-size: $font-size-sm;
+  opacity: 0.9;
+  line-height: 1.6;
+}
+
+.ruleCard {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  margin: 24rpx $page-padding;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+}
+
+.ruleTitle {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: 20rpx;
+  display: flex;
+  align-items: center;
+
+  .icon {
+    width: 56rpx;
+    height: 56rpx;
+    border-radius: $radius-md;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28rpx;
+    margin-right: 16rpx;
+
+    &.warning {
+      background-color: $color-warning-bg;
+      color: $color-warning;
+    }
+
+    &.error {
+      background-color: $color-error-bg;
+      color: $color-error;
+    }
+
+    &.primary {
+      background-color: $color-primary-bg;
+      color: $color-primary;
+    }
+
+    &.success {
+      background-color: $color-success-bg;
+      color: $color-success;
+    }
+  }
+}
+
+.ruleAmount {
+  font-size: 56rpx;
+  font-weight: $font-weight-bold;
+  color: $color-text-primary;
+  margin-bottom: 12rpx;
+
+  .unit {
+    font-size: 28rpx;
+    font-weight: $font-weight-normal;
+    margin-right: 4rpx;
+  }
+
+  &.warning {
+    color: $color-warning;
+  }
+
+  &.error {
+    color: $color-error;
+  }
+}
+
+.ruleDesc {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  line-height: 1.6;
+  margin-bottom: 20rpx;
+}
+
+.exampleBox {
+  background-color: $color-bg-tag;
+  border-radius: $radius-md;
+  padding: 20rpx 24rpx;
+}
+
+.exampleTitle {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  color: $color-text-primary;
+  margin-bottom: 12rpx;
+}
+
+.exampleItem {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  line-height: 1.8;
+
+  .highlight {
+    color: $color-error;
+    font-weight: $font-weight-medium;
+  }
+
+  .highlightSuccess {
+    color: $color-success;
+    font-weight: $font-weight-medium;
+  }
+}
+
+.infoCard {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  margin: 24rpx $page-padding;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+}
+
+.infoCardTitle {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: 20rpx;
+  display: flex;
+  align-items: center;
+
+  &::before {
+    content: '';
+    width: 6rpx;
+    height: 28rpx;
+    background-color: $color-primary;
+    border-radius: $radius-xs;
+    margin-right: 16rpx;
+  }
+}
+
+.infoItem {
+  display: flex;
+  align-items: flex-start;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid $color-divider;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.infoIcon {
+  font-size: 28rpx;
+  margin-right: 16rpx;
+  margin-top: 2rpx;
+  flex-shrink: 0;
+}
+
+.infoContent {
+  flex: 1;
+}
+
+.infoQ {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  font-weight: $font-weight-medium;
+  margin-bottom: 6rpx;
+}
+
+.infoA {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  line-height: 1.6;
+}
+
+.effectiveDate {
+  text-align: center;
+  padding: 24rpx;
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+}
+
+.flowCard {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  margin: 24rpx $page-padding;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+}
+
+.flowTitle {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: 24rpx;
+  display: flex;
+  align-items: center;
+
+  &::before {
+    content: '';
+    width: 6rpx;
+    height: 28rpx;
+    background-color: $color-secondary;
+    border-radius: $radius-xs;
+    margin-right: 16rpx;
+  }
+}
+
+.flowSteps {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+}
+
+.flowStep {
+  flex: 1;
+  text-align: center;
+  position: relative;
+  padding: 0 8rpx;
+
+  &:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 24rpx;
+    right: -4rpx;
+    width: 16rpx;
+    height: 2rpx;
+    background-color: $color-border;
+  }
+}
+
+.stepIcon {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: $radius-round;
+  background-color: $color-primary-bg;
+  color: $color-primary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  font-weight: $font-weight-semibold;
+  margin: 0 auto 12rpx;
+}
+
+.stepText {
+  font-size: $font-size-xs;
+  color: $color-text-secondary;
+  line-height: 1.4;
+}

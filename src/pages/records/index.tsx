@@ -1,0 +1,144 @@
+import React, { useState, useMemo } from 'react'
+import { View, Text, ScrollView } from '@tarojs/components'
+import Taro from '@tarojs/taro'
+import useMealStore from '@/store/useMealStore'
+import RecordItem from '@/components/RecordItem'
+import { formatMoney } from '@/utils/calculator'
+import { formatDate, getMonthRange } from '@/utils/format'
+import styles from './index.module.scss'
+
+type TabType = 'quota' | 'level'
+
+const RecordsPage: React.FC = () => {
+  const { quotaRecords, levelChangeRecords, levelChangeRules } = useMealStore()
+  const [activeTab, setActiveTab] = useState<TabType>('quota')
+
+  const sortedQuotaRecords = useMemo(() => {
+    return [...quotaRecords].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    )
+  }, [quotaRecords])
+
+  const sortedLevelRecords = useMemo(() => {
+    return [...levelChangeRecords].sort(
+      (a, b) => new Date(b.effectiveDate).getTime() - new Date(a.effectiveDate).getTime()
+    )
+  }, [levelChangeRecords])
+
+  const monthGrant = useMemo(() => {
+    const { start } = getMonthRange()
+    return quotaRecords
+      .filter(r => r.type === 'grant' && r.createdAt >= start)
+      .reduce((sum, r) => sum + r.amount, 0)
+  }, [quotaRecords])
+
+  const monthConsume = useMemo(() => {
+    const { start } = getMonthRange()
+    return quotaRecords
+      .filter(r => r.type === 'consume' && r.createdAt >= start)
+      .reduce((sum, r) => sum + Math.abs(r.amount), 0)
+  }, [quotaRecords])
+
+  const handleTabChange = (tab: TabType) => {
+    setActiveTab(tab)
+  }
+
+  return (
+    <ScrollView
+      className={styles.recordsPage}
+      scrollY
+      refresherEnabled
+      onRefresherRefresh={() => {
+        setTimeout(() => Taro.stopPullDownRefresh(), 1000)
+      }}
+    >
+      <View className={styles.tabBar}>
+        <View className={styles.tabInner}>
+          <View
+            className={`${styles.tabItem} ${activeTab === 'quota' ? styles.active : ''}`}
+            onClick={() => handleTabChange('quota')}
+          >
+            <Text>额度记录</Text>
+          </View>
+          <View
+            className={`${styles.tabItem} ${activeTab === 'level' ? styles.active : ''}`}
+            onClick={() => handleTabChange('level')}
+          >
+            <Text>等级变更</Text>
+          </View>
+        </View>
+      </View>
+
+      {activeTab === 'quota' && (
+        <>
+          <View className={styles.infoBanner}>
+            <Text className={styles.infoIcon}>💡</Text>
+            <View className={styles.infoContent}>
+              <Text>每月1日自动发放当月餐补额度，等级变更时额度按规则结转。</Text>
+            </View>
+          </View>
+
+          <View className={styles.sectionHeader}>
+            <Text>本月概览</Text>
+            <Text className={styles.summaryInfo}>
+              发放 {formatMoney(monthGrant)} · 消耗 {formatMoney(monthConsume)}
+            </Text>
+          </View>
+
+          <View className={styles.recordList}>
+            {sortedQuotaRecords.length > 0 ? (
+              <View className={styles.recordSection}>
+                {sortedQuotaRecords.map(record => (
+                  <RecordItem key={record.id} type="quota" record={record} />
+                ))}
+              </View>
+            ) : (
+              <View className={styles.emptyState}>
+                <Text className={styles.emptyIcon}>📝</Text>
+                <Text className={styles.emptyText}>暂无额度变更记录</Text>
+              </View>
+            )}
+          </View>
+        </>
+      )}
+
+      {activeTab === 'level' && (
+        <>
+          <View className={styles.infoBanner}>
+            <Text className={styles.infoIcon}>📜</Text>
+            <View className={styles.infoContent}>
+              <Text>
+                升级：剩余额度按{Math.round(levelChangeRules.upgradeCarryOverRatio * 100)}%结转
+                {levelChangeRules.clearOnDowngrade ? '；降级：剩余额度清零' : `；降级：剩余额度按${Math.round(levelChangeRules.downgradeCarryOverRatio * 100)}%结转`}
+              </Text>
+            </View>
+          </View>
+
+          <View className={styles.sectionHeader}>
+            <Text>全部变更</Text>
+            <Text className={styles.summaryInfo}>
+              共 {sortedLevelRecords.length} 次
+            </Text>
+          </View>
+
+          <View className={styles.recordList}>
+            {sortedLevelRecords.length > 0 ? (
+              <View className={styles.recordSection}>
+                {sortedLevelRecords.map(record => (
+                  <RecordItem key={record.id} type="level" levelRecord={record} />
+                ))}
+              </View>
+            ) : (
+              <View className={styles.emptyState}>
+                <Text className={styles.emptyIcon}>🏆</Text>
+                <Text className={styles.emptyText}>暂无等级变更记录</Text>
+              </View>
+            )}
+          </View>
+        </>
+      )}
+    </ScrollView>
+  )
+}
+
+export default RecordsPage

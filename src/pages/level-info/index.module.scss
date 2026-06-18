@@ -1,0 +1,195 @@
+@use '@/styles/variables.scss' as *;
+
+.levelPage {
+  min-height: 100vh;
+  background-color: $color-bg-page;
+  padding-bottom: 40rpx;
+}
+
+.header {
+  background: linear-gradient(135deg, $color-primary 0%, $color-primary-dark 100%);
+  padding: 48rpx $page-padding;
+  color: $color-text-white;
+}
+
+.headerTitle {
+  font-size: $font-size-xxl;
+  font-weight: $font-weight-bold;
+  margin-bottom: 12rpx;
+}
+
+.headerDesc {
+  font-size: $font-size-sm;
+  opacity: 0.9;
+  line-height: 1.6;
+}
+
+.levelCard {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  margin: 24rpx $page-padding;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+  position: relative;
+  overflow: hidden;
+
+  &.highlight {
+    border: 2rpx solid $color-primary;
+  }
+
+  &.gold {
+    .levelBadge {
+      background: linear-gradient(135deg, #ffb400 0%, #ffd666 100%);
+      color: #fff;
+    }
+  }
+
+  &.silver {
+    .levelBadge {
+      background: linear-gradient(135deg, #c0c4cc 0%, #e5e7eb 100%);
+      color: #6b7280;
+    }
+  }
+
+  &.bronze {
+    .levelBadge {
+      background: linear-gradient(135deg, #d68e51 0%, #e8b88a 100%);
+      color: #fff;
+    }
+  }
+
+  &.normal {
+    .levelBadge {
+      background: linear-gradient(135deg, #86909c 0%, #b0b6bf 100%);
+      color: #fff;
+    }
+  }
+}
+
+.currentTag {
+  position: absolute;
+  top: 0;
+  right: 40rpx;
+  background: linear-gradient(135deg, $color-primary 0%, $color-primary-light 100%);
+  color: #fff;
+  font-size: $font-size-xs;
+  padding: 6rpx 16rpx;
+  border-radius: 0 0 $radius-sm $radius-sm;
+}
+
+.levelHeader {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.levelBadge {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: $radius-round;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36rpx;
+  font-weight: $font-weight-bold;
+  margin-right: 24rpx;
+}
+
+.levelInfo {
+  flex: 1;
+}
+
+.levelName {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: 8rpx;
+}
+
+.levelQuota {
+  font-size: $font-size-md;
+  color: $color-amount;
+  font-weight: $font-weight-semibold;
+}
+
+.levelDesc {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  margin-bottom: 20rpx;
+  padding-bottom: 20rpx;
+  border-bottom: 1rpx solid $color-divider;
+}
+
+.privilegeTitle {
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  color: $color-text-primary;
+  margin-bottom: 16rpx;
+}
+
+.privilegeList {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.privilegeItem {
+  display: flex;
+  align-items: center;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.privilegeIcon {
+  font-size: 24rpx;
+  margin-right: 12rpx;
+  color: $color-success;
+}
+
+.rulesCard {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  margin: 24rpx $page-padding;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+}
+
+.rulesTitle {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: 20rpx;
+  display: flex;
+  align-items: center;
+
+  &::before {
+    content: '';
+    width: 6rpx;
+    height: 28rpx;
+    background-color: $color-primary;
+    border-radius: $radius-xs;
+    margin-right: 16rpx;
+  }
+}
+
+.ruleItem {
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid $color-divider;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.ruleQuestion {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  font-weight: $font-weight-medium;
+  margin-bottom: 8rpx;
+}
+
+.ruleAnswer {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  line-height: 1.6;
+}

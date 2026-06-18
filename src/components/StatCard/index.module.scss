@@ -1,0 +1,109 @@
+@use '@/styles/variables.scss' as *;
+
+.statCard {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  transition: all $transition-base;
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  .statHeader {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16rpx;
+  }
+
+  .statIcon {
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: $radius-md;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36rpx;
+    margin-right: 16rpx;
+  }
+
+  .statLabel {
+    font-size: $font-size-sm;
+    color: $color-text-secondary;
+    flex: 1;
+  }
+
+  .statValue {
+    font-size: $font-size-xxl;
+    font-weight: $font-weight-bold;
+    color: $color-text-primary;
+    line-height: 1.2;
+
+    &.primary {
+      color: $color-primary;
+    }
+
+    &.success {
+      color: $color-success;
+    }
+
+    &.warning {
+      color: $color-warning;
+    }
+
+    &.error {
+      color: $color-error;
+    }
+  }
+
+  .statUnit {
+    font-size: $font-size-sm;
+    font-weight: $font-weight-normal;
+    margin-left: 4rpx;
+  }
+
+  .statDesc {
+    font-size: $font-size-xs;
+    color: $color-text-tertiary;
+    margin-top: 8rpx;
+  }
+
+  .statTrend {
+    display: inline-flex;
+    align-items: center;
+    font-size: $font-size-xs;
+    margin-left: 8rpx;
+
+    &.up {
+      color: $color-error;
+    }
+
+    &.down {
+      color: $color-success;
+    }
+  }
+}
+
+.primaryBg {
+  background-color: $color-primary-bg;
+  color: $color-primary;
+}
+
+.successBg {
+  background-color: $color-success-bg;
+  color: $color-success;
+}
+
+.warningBg {
+  background-color: $color-warning-bg;
+  color: $color-warning;
+}
+
+.errorBg {
+  background-color: $color-error-bg;
+  color: $color-error;
+}
