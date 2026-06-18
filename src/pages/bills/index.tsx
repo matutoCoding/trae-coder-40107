@@ -1,20 +1,87 @@
 import React, { useState, useMemo } from 'react'
-import { View, Text, ScrollView } from '@tarojs/components'
-import Taro from '@tarojs/taro'
+import { View, Text, ScrollView, Button } from '@tarojs/components'
+import Taro, { useDidShow } from '@tarojs/taro'
+import classnames from 'classnames'
 import useMealStore from '@/store/useMealStore'
 import BillItem from '@/components/BillItem'
-import { formatMoney } from '@/utils/calculator'
-import { formatDate, formatMonthDay, getMonthRange } from '@/utils/format'
+import { formatMoney, calculateActualAmount, calculateSubsidy } from '@/utils/calculator'
+import { formatDate, formatMonthDay } from '@/utils/format'
 import type { BillRecord } from '@/types'
 import styles from './index.module.scss'
 
 type TabType = 'consume' | 'settlement'
 type FilterType = 'all' | 'minimum' | 'maximum'
 
+interface SelectedDish {
+  dishId: string
+  dishName: string
+  price: number
+  quantity: number
+}
+
+function round2(n: number) {
+  return Math.round(n * 100) / 100
+}
+
 const BillsPage: React.FC = () => {
-  const { bills, stallSettlements, quota } = useMealStore()
+  const {
+    bills,
+    quota,
+    stallDishes,
+    pricingRules,
+    getStallSettlements,
+    addConsume,
+  } = useMealStore()
+
   const [activeTab, setActiveTab] = useState<TabType>('consume')
   const [filterType, setFilterType] = useState<FilterType>('all')
+  const [showSheet, setShowSheet] = useState(false)
+  const [activeStallId, setActiveStallId] = useState(stallDishes[0]?.id || '')
+  const [selectedMap, setSelectedMap] = useState<Record<string, SelectedDish>>({})
+  const [submitting, setSubmitting] = useState(false)
+
+  useDidShow(() => {
+    // 每次进入页面刷新一下计算型数据
+  })
+
+  const activeStall = useMemo(
+    () => stallDishes.find(s => s.id === activeStallId),
+    [stallDishes, activeStallId]
+  )
+
+  const selectedList = useMemo(
+    () => Object.values(selectedMap).filter(it => it.quantity > 0),
+    [selectedMap]
+  )
+
+  const originalAmount = useMemo(() => {
+    return round2(selectedList.reduce((s, it) => s + it.price * it.quantity, 0))
+  }, [selectedList])
+
+  const pricingPreview = useMemo(() => {
+    if (originalAmount <= 0) {
+      return {
+        actualAmount: 0,
+        ruleApplied: 'none' as const,
+        ruleNote: '',
+        subsidyAmount: 0,
+        personalAmount: 0,
+        overMax: 0,
+      }
+    }
+    const { actualAmount, ruleApplied, ruleNote } = calculateActualAmount(originalAmount, pricingRules)
+    const overMax = Math.max(0, round2(originalAmount - pricingRules.maximumPrice))
+    const { subsidyAmount, personalAmount } = calculateSubsidy(actualAmount, quota.remainingQuota)
+    const finalPersonal = round2(overMax + personalAmount)
+    return {
+      actualAmount,
+      ruleApplied,
+      ruleNote,
+      subsidyAmount,
+      personalAmount: finalPersonal,
+      overMax,
+    }
+  }, [originalAmount, pricingRules, quota.remainingQuota])
 
   const filteredBills = useMemo(() => {
     let result = [...bills]
@@ -42,156 +109,340 @@ const BillsPage: React.FC = () => {
     return groups
   }, [filteredBills])
 
-  const monthTotal = useMemo(() => {
-    return bills.reduce((sum, bill) => sum + bill.subsidyAmount, 0)
-  }, [bills])
+  const cycleBills = useMemo(() => {
+    const start = new Date(quota.cycleStart).getTime()
+    const end = new Date(quota.cycleEnd).getTime() + 24 * 3600 * 1000 - 1
+    return bills.filter(b => {
+      const t = new Date(b.consumeTime).getTime()
+      return t >= start && t <= end && b.status === 'success'
+    })
+  }, [bills, quota.cycleStart, quota.cycleEnd])
 
-  const monthCount = bills.length
-  const personalTotal = useMemo(() => {
-    return bills.reduce((sum, bill) => sum + bill.personalAmount, 0)
-  }, [bills])
+  const monthTotal = useMemo(
+    () => cycleBills.reduce((sum, bill) => sum + bill.subsidyAmount, 0),
+    [cycleBills]
+  )
+  const monthCount = cycleBills.length
+  const personalTotal = useMemo(
+    () => cycleBills.reduce((sum, bill) => sum + bill.personalAmount, 0),
+    [cycleBills]
+  )
 
-  const handleFilterChange = (type: FilterType) => {
-    setFilterType(type)
+  const stallSettlements = useMemo(() => getStallSettlements(), [getStallSettlements, bills])
+
+  const openSheet = () => {
+    setSelectedMap({})
+    setActiveStallId(stallDishes[0]?.id || '')
+    setShowSheet(true)
   }
 
-  const handleTabChange = (tab: TabType) => {
-    setActiveTab(tab)
+  const closeSheet = () => {
+    setShowSheet(false)
   }
 
-  const { start, end } = getMonthRange()
+  const handleQtyChange = (dishId: string, dishName: string, price: number, delta: number) => {
+    setSelectedMap(prev => {
+      const current = prev[dishId] || { dishId, dishName, price, quantity: 0 }
+      const nextQty = Math.max(0, current.quantity + delta)
+      if (nextQty <= 0) {
+        const next = { ...prev }
+        delete next[dishId]
+        return next
+      }
+      return {
+        ...prev,
+        [dishId]: { ...current, quantity: nextQty },
+      }
+    })
+  }
+
+  const handleSubmit = async () => {
+    if (selectedList.length === 0 || !activeStall) {
+      Taro.showToast({ title: '请选择菜品', icon: 'none' })
+      return
+    }
+    setSubmitting(true)
+    try {
+      const items = selectedList.map(it => ({
+        dishId: it.dishId,
+        dishName: it.dishName,
+        price: it.price,
+        quantity: it.quantity,
+      }))
+      const result = addConsume({
+        stallId: activeStall.id,
+        stallName: activeStall.name,
+        items,
+      })
+      if (result.success) {
+        Taro.showToast({ title: '下单成功', icon: 'success' })
+        setShowSheet(false)
+        setSelectedMap({})
+      } else {
+        Taro.showToast({ title: result.message || '提交失败', icon: 'none' })
+      }
+    } catch (e) {
+      console.error('[BillsPage] 提交失败', e)
+      Taro.showToast({ title: '提交失败，请重试', icon: 'none' })
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   return (
-    <ScrollView
-      className={styles.billsPage}
-      scrollY
-      refresherEnabled
-      onRefresherRefresh={() => {
-        setTimeout(() => Taro.stopPullDownRefresh(), 1000)
-      }}
-    >
-      <View className={styles.statsSection}>
-        <Text className={styles.statsTitle}>本月消费总额</Text>
-        <View className={styles.statsAmount}>
-          ¥{monthTotal.toFixed(2)}
-          <Text className={styles.unit}>元</Text>
+    <View style={{ minHeight: '100vh', position: 'relative' }}>
+      <ScrollView
+        className={styles.billsPage}
+        scrollY
+        refresherEnabled
+        onRefresherRefresh={() => {
+          setTimeout(() => Taro.stopPullDownRefresh(), 800)
+        }}
+      >
+        <View className={styles.statsSection}>
+          <Text className={styles.statsTitle}>本周期消费总额</Text>
+          <View className={styles.statsAmount}>
+            ¥{monthTotal.toFixed(2)}
+            <Text className={styles.unit}>元</Text>
+          </View>
+          <View className={styles.statsRow}>
+            <View className={styles.statItem}>
+              <Text className={styles.statItemLabel}>用餐次数</Text>
+              <Text className={styles.statItemValue}>{monthCount} 次</Text>
+            </View>
+            <View className={styles.statItem}>
+              <Text className={styles.statItemLabel}>个人支付</Text>
+              <Text className={styles.statItemValue}>¥{personalTotal.toFixed(2)}</Text>
+            </View>
+            <View className={styles.statItem}>
+              <Text className={styles.statItemLabel}>剩余额度</Text>
+              <Text className={styles.statItemValue}>¥{quota.remainingQuota.toFixed(2)}</Text>
+            </View>
+          </View>
         </View>
-        <View className={styles.statsRow}>
-          <View className={styles.statItem}>
-            <Text className={styles.statItemLabel}>用餐次数</Text>
-            <Text className={styles.statItemValue}>{monthCount} 次</Text>
-          </View>
-          <View className={styles.statItem}>
-            <Text className={styles.statItemLabel}>个人支付</Text>
-            <Text className={styles.statItemValue}>¥{personalTotal.toFixed(2)}</Text>
-          </View>
-          <View className={styles.statItem}>
-            <Text className={styles.statItemLabel}>剩余额度</Text>
-            <Text className={styles.statItemValue}>¥{quota.remainingQuota.toFixed(2)}</Text>
-          </View>
-        </View>
-      </View>
 
-      <View className={styles.tabBar}>
-        <View
-          className={`${styles.tabItem} ${activeTab === 'consume' ? styles.active : ''}`}
-          onClick={() => handleTabChange('consume')}
-        >
-          <Text>消费明细</Text>
+        <View className={styles.tabBar}>
+          <View
+            className={`${styles.tabItem} ${activeTab === 'consume' ? styles.active : ''}`}
+            onClick={() => setActiveTab('consume')}
+          >
+            <Text>消费明细</Text>
+          </View>
+          <View
+            className={`${styles.tabItem} ${activeTab === 'settlement' ? styles.active : ''}`}
+            onClick={() => setActiveTab('settlement')}
+          >
+            <Text>档口分账</Text>
+          </View>
         </View>
-        <View
-          className={`${styles.tabItem} ${activeTab === 'settlement' ? styles.active : ''}`}
-          onClick={() => handleTabChange('settlement')}
-        >
-          <Text>档口分账</Text>
-        </View>
-      </View>
 
-      {activeTab === 'consume' && (
-        <>
-          <View className={styles.filterBar}>
-            <View className={styles.filterLeft}>
-              <View className={styles.dateSelector}>
-                <Text>{formatMonthDay(start)} - {formatMonthDay(end)}</Text>
+        {activeTab === 'consume' && (
+          <>
+            <View className={styles.filterBar}>
+              <View className={styles.filterLeft}>
+                <View className={styles.dateSelector}>
+                  <Text>
+                    {formatMonthDay(quota.cycleStart)} - {formatMonthDay(quota.cycleEnd)}
+                  </Text>
+                </View>
               </View>
             </View>
-          </View>
 
-          <View className={styles.filterTags}>
-            <View
-              className={`${styles.filterTag} ${filterType === 'all' ? styles.active : ''}`}
-              onClick={() => handleFilterChange('all')}
-            >
-              <Text>全部</Text>
+            <View className={styles.filterTags}>
+              <View
+                className={`${styles.filterTag} ${filterType === 'all' ? styles.active : ''}`}
+                onClick={() => setFilterType('all')}
+              >
+                <Text>全部</Text>
+              </View>
+              <View
+                className={`${styles.filterTag} ${filterType === 'minimum' ? styles.active : ''}`}
+                onClick={() => setFilterType('minimum')}
+              >
+                <Text>起步价</Text>
+              </View>
+              <View
+                className={`${styles.filterTag} ${filterType === 'maximum' ? styles.active : ''}`}
+                onClick={() => setFilterType('maximum')}
+              >
+                <Text>封顶价</Text>
+              </View>
             </View>
-            <View
-              className={`${styles.filterTag} ${filterType === 'minimum' ? styles.active : ''}`}
-              onClick={() => handleFilterChange('minimum')}
-            >
-              <Text>起步价</Text>
-            </View>
-            <View
-              className={`${styles.filterTag} ${filterType === 'maximum' ? styles.active : ''}`}
-              onClick={() => handleFilterChange('maximum')}
-            >
-              <Text>封顶价</Text>
-            </View>
-          </View>
 
-          <View style={{ paddingTop: '16rpx' }}>
-            {Object.keys(groupedBills).length > 0 ? (
-              Object.entries(groupedBills).map(([date, dayBills]) => (
-                <View key={date}>
-                  <View className={styles.sectionTitle}>
-                    <Text>{formatMonthDay(date)}</Text>
-                    <Text className={styles.sectionDate}>
-                      共{dayBills.length}笔 · ¥{dayBills.reduce((s, b) => s + b.subsidyAmount, 0).toFixed(2)}
-                    </Text>
+            <View style={{ paddingTop: '16rpx' }}>
+              {Object.keys(groupedBills).length > 0 ? (
+                Object.entries(groupedBills).map(([date, dayBills]) => (
+                  <View key={date}>
+                    <View className={styles.sectionTitle}>
+                      <Text>{formatMonthDay(date)}</Text>
+                      <Text className={styles.sectionDate}>
+                        共{dayBills.length}笔 · ¥
+                        {dayBills.reduce((s, b) => s + b.subsidyAmount, 0).toFixed(2)}
+                      </Text>
+                    </View>
+                    <View className={styles.billList}>
+                      {dayBills.map(bill => (
+                        <BillItem key={bill.id} bill={bill} />
+                      ))}
+                    </View>
                   </View>
-                  <View className={styles.billList}>
-                    {dayBills.map(bill => (
-                      <BillItem key={bill.id} bill={bill} />
-                    ))}
+                ))
+              ) : (
+                <View className={styles.emptyState}>
+                  <Text className={styles.emptyIcon}>📭</Text>
+                  <Text className={styles.emptyText}>暂无消费记录</Text>
+                </View>
+              )}
+            </View>
+          </>
+        )}
+
+        {activeTab === 'settlement' && (
+          <View style={{ paddingTop: '32rpx' }}>
+            {stallSettlements.length > 0 ? (
+              stallSettlements.map(stall => (
+                <View key={stall.stallId} className={styles.stallSection}>
+                  <View className={styles.stallHeader}>
+                    <Text className={styles.stallName}>{stall.stallName}</Text>
+                    <Text className={styles.stallAmount}>¥{stall.totalAmount.toFixed(2)}</Text>
+                  </View>
+                  <View className={styles.stallStats}>
+                    <View className={styles.stallStat}>
+                      <Text className={styles.stallStatValue}>{stall.orderCount}</Text>
+                      <Text className={styles.stallStatLabel}>订单数</Text>
+                    </View>
+                    <View className={styles.stallStat}>
+                      <Text className={styles.stallStatValue}>¥{stall.subsidyAmount.toFixed(2)}</Text>
+                      <Text className={styles.stallStatLabel}>餐补补贴</Text>
+                    </View>
+                    <View className={styles.stallStat}>
+                      <Text className={styles.stallStatValue}>¥{stall.personalAmount.toFixed(2)}</Text>
+                      <Text className={styles.stallStatLabel}>个人支付</Text>
+                    </View>
                   </View>
                 </View>
               ))
             ) : (
               <View className={styles.emptyState}>
-                <Text className={styles.emptyIcon}>📭</Text>
-                <Text className={styles.emptyText}>暂无消费记录</Text>
+                <Text className={styles.emptyIcon}>📊</Text>
+                <Text className={styles.emptyText}>暂无分账数据</Text>
               </View>
             )}
           </View>
-        </>
-      )}
+        )}
+      </ScrollView>
 
-      {activeTab === 'settlement' && (
-        <View style={{ paddingTop: '32rpx' }}>
-          {stallSettlements.map(stall => (
-            <View key={stall.stallId} className={styles.stallSection}>
-              <View className={styles.stallHeader}>
-                <Text className={styles.stallName}>{stall.stallName}</Text>
-                <Text className={styles.stallAmount}>¥{stall.totalAmount.toFixed(2)}</Text>
-              </View>
-              <View className={styles.stallStats}>
-                <View className={styles.stallStat}>
-                  <Text className={styles.stallStatValue}>{stall.orderCount}</Text>
-                  <Text className={styles.stallStatLabel}>订单数</Text>
-                </View>
-                <View className={styles.stallStat}>
-                  <Text className={styles.stallStatValue}>¥{stall.subsidyAmount.toFixed(2)}</Text>
-                  <Text className={styles.stallStatLabel}>餐补补贴</Text>
-                </View>
-                <View className={styles.stallStat}>
-                  <Text className={styles.stallStatValue}>¥{stall.personalAmount.toFixed(2)}</Text>
-                  <Text className={styles.stallStatLabel}>个人支付</Text>
-                </View>
-              </View>
+      <View className={styles.fab} onClick={openSheet}>
+        <Text className={styles.fabIcon}>+</Text>
+      </View>
+
+      {showSheet && (
+        <View className={styles.mask} onClick={closeSheet}>
+          <View className={styles.sheet} onClick={e => e.stopPropagation()}>
+            <View className={styles.sheetHeader}>
+              <Text className={styles.sheetTitle}>新增消费</Text>
+              <Text className={styles.sheetClose} onClick={closeSheet}>
+                ×
+              </Text>
             </View>
-          ))}
+
+            <ScrollView className={styles.sheetBody} scrollY>
+              <View className={styles.stallTabs}>
+                {stallDishes.map(stall => (
+                  <View
+                    key={stall.id}
+                    className={classnames(
+                      styles.stallTab,
+                      activeStallId === stall.id && styles.active
+                    )}
+                    onClick={() => setActiveStallId(stall.id)}
+                  >
+                    <Text>{stall.name}</Text>
+                  </View>
+                ))}
+              </View>
+
+              <View className={styles.dishList}>
+                {activeStall?.dishes?.length > 0 ? (
+                  activeStall.dishes.map(dish => {
+                    const qty = selectedMap[dish.id]?.quantity || 0
+                    return (
+                      <View key={dish.id} className={styles.dishItem}>
+                        <View className={styles.dishInfo}>
+                          <Text className={styles.dishName}>{dish.name}</Text>
+                          <Text className={styles.dishPrice}>¥{dish.price.toFixed(2)}</Text>
+                        </View>
+                        <View className={styles.qtyControl}>
+                          {qty > 0 && (
+                            <View
+                              className={styles.qtyBtn}
+                              onClick={() => handleQtyChange(dish.id, dish.name, dish.price, -1)}
+                            >
+                              <Text>−</Text>
+                            </View>
+                          )}
+                          {qty > 0 && <Text className={styles.qtyNum}>{qty}</Text>}
+                          <View
+                            className={classnames(styles.qtyBtn, styles.primary)}
+                            onClick={() => handleQtyChange(dish.id, dish.name, dish.price, 1)}
+                          >
+                            <Text>+</Text>
+                          </View>
+                        </View>
+                      </View>
+                    )
+                  })
+                ) : (
+                  <View className={styles.emptyDish}>
+                    <Text>该档口暂无菜品</Text>
+                  </View>
+                )}
+              </View>
+            </ScrollView>
+
+            <View className={styles.sheetFooter}>
+              <View className={styles.summaryRow}>
+                <Text className={styles.summaryLabel}>已选 {selectedList.length} 样 / 合计</Text>
+                <Text className={styles.summaryValue}>
+                  <Text className={styles.highlight}>¥{originalAmount.toFixed(2)}</Text>
+                </Text>
+              </View>
+
+              {selectedList.length > 0 && (
+                <View className={styles.breakdown}>
+                  {pricingPreview.ruleApplied === 'minimum' && (
+                    <View className={styles.breakdownItem}>
+                      <Text>⚠️ {pricingPreview.ruleNote}</Text>
+                    </View>
+                  )}
+                  {pricingPreview.ruleApplied === 'maximum' && (
+                    <View className={styles.breakdownItem}>
+                      <Text>ℹ️ {pricingPreview.ruleNote}</Text>
+                    </View>
+                  )}
+                  <View className={styles.breakdownItem}>
+                    <Text>餐补抵扣：¥{pricingPreview.subsidyAmount.toFixed(2)}</Text>
+                  </View>
+                  {pricingPreview.personalAmount > 0 && (
+                    <View className={styles.breakdownItem}>
+                      <Text>个人支付：¥{pricingPreview.personalAmount.toFixed(2)}</Text>
+                    </View>
+                  )}
+                </View>
+              )}
+
+              <Button
+                className={styles.submitBtn}
+                disabled={selectedList.length === 0 || submitting}
+                onClick={handleSubmit}
+              >
+                {submitting ? '提交中...' : '确认下单'}
+              </Button>
+            </View>
+          </View>
         </View>
       )}
-    </ScrollView>
+    </View>
   )
 }
 

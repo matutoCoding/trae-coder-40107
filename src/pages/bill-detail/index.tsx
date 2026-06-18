@@ -6,6 +6,10 @@ import { formatMoney } from '@/utils/calculator'
 import { formatDateTime } from '@/utils/format'
 import styles from './index.module.scss'
 
+function round2(n: number): number {
+  return Math.round(n * 100) / 100
+}
+
 const BillDetailPage: React.FC = () => {
   const router = useRouter()
   const billId = router.params.id
@@ -69,28 +73,71 @@ const BillDetailPage: React.FC = () => {
           <Text className={styles.summaryLabel}>菜品原价</Text>
           <Text className={styles.summaryValue}>¥{bill.originalAmount.toFixed(2)}</Text>
         </View>
+
         {bill.pricingRuleApplied === 'minimum' && (
+          <>
+            <View className={styles.summaryRow}>
+              <Text className={styles.summaryLabel}>起步价规则</Text>
+              <Text className={styles.summaryValue}>
+                不足¥{pricingRules.minimumPrice.toFixed(2)}按起步价计
+              </Text>
+            </View>
+            <View className={styles.summaryRow}>
+              <Text className={styles.summaryLabel}>餐补计算基数</Text>
+              <Text className={styles.summaryValue}>¥{bill.actualAmount.toFixed(2)}</Text>
+            </View>
+          </>
+        )}
+
+        {bill.pricingRuleApplied === 'maximum' && (
+          <>
+            <View className={styles.summaryRow}>
+              <Text className={styles.summaryLabel}>超封顶个人付</Text>
+              <Text className={styles.summaryValue}>
+                ¥{round2(bill.originalAmount - pricingRules.maximumPrice).toFixed(2)}
+              </Text>
+            </View>
+            <View className={styles.summaryRow}>
+              <Text className={styles.summaryLabel}>餐补计算基数（封顶）</Text>
+              <Text className={styles.summaryValue}>¥{bill.actualAmount.toFixed(2)}</Text>
+            </View>
+          </>
+        )}
+
+        {bill.pricingRuleApplied === 'none' && (
           <View className={styles.summaryRow}>
-            <Text className={styles.summaryLabel}>起步价补差价</Text>
-            <Text className={styles.summaryValue}>+¥{(pricingRules.minimumPrice - bill.originalAmount).toFixed(2)}</Text>
+            <Text className={styles.summaryLabel}>餐补计算基数</Text>
+            <Text className={styles.summaryValue}>¥{bill.actualAmount.toFixed(2)}</Text>
           </View>
         )}
+
+        <View className={styles.summaryRow}>
+          <Text className={styles.summaryLabel}>餐补抵扣</Text>
+          <Text className={styles.summaryValue} style={{ color: '#0FC6C2' }}>
+            -¥{bill.subsidyAmount.toFixed(2)}
+          </Text>
+        </View>
+
         {bill.pricingRuleApplied === 'maximum' && (
           <View className={styles.summaryRow}>
-            <Text className={styles.summaryLabel}>超封顶价（个人付）</Text>
-            <Text className={styles.summaryValue}>+¥{(bill.originalAmount - pricingRules.maximumPrice).toFixed(2)}</Text>
+            <Text className={styles.summaryLabel}>其中：超封顶个人承担</Text>
+            <Text className={styles.summaryValue}>
+              ¥{round2(bill.originalAmount - pricingRules.maximumPrice).toFixed(2)}
+            </Text>
           </View>
         )}
-        <View className={styles.summaryRow}>
-          <Text className={styles.summaryLabel}>实际计算金额</Text>
-          <Text className={styles.summaryValue}>¥{bill.actualAmount.toFixed(2)}</Text>
-        </View>
-        <View className={styles.summaryRow}>
-          <Text className={styles.summaryLabel}>餐补补贴</Text>
-          <Text className={styles.summaryValue}>-¥{bill.subsidyAmount.toFixed(2)}</Text>
-        </View>
+
+        {round2(bill.actualAmount - bill.subsidyAmount) > 0 && (
+          <View className={styles.summaryRow}>
+            <Text className={styles.summaryLabel}>其中：额度不足个人补</Text>
+            <Text className={styles.summaryValue}>
+              ¥{round2(bill.actualAmount - bill.subsidyAmount).toFixed(2)}
+            </Text>
+          </View>
+        )}
+
         <View className={styles.totalRow}>
-          <Text className={styles.totalLabel}>个人支付</Text>
+          <Text className={styles.totalLabel}>个人支付合计</Text>
           <Text className={styles.totalValue}>¥{bill.personalAmount.toFixed(2)}</Text>
         </View>
       </View>

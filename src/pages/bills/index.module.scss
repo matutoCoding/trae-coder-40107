@@ -219,3 +219,269 @@
   font-size: $font-size-md;
   color: $color-text-tertiary;
 }
+
+.fab {
+  position: fixed;
+  right: 40rpx;
+  bottom: 60rpx;
+  z-index: 100;
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: $radius-round;
+  background: linear-gradient(135deg, $color-primary 0%, $color-primary-light 100%);
+  box-shadow: 0 8rpx 24rpx rgba(15, 198, 194, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all $transition-fast;
+
+  &:active {
+    transform: scale(0.92);
+    opacity: 0.9;
+  }
+}
+
+.fabIcon {
+  font-size: 52rpx;
+  color: $color-text-white;
+  line-height: 1;
+  font-weight: $font-weight-bold;
+}
+
+.mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.sheet {
+  background-color: $color-bg-page;
+  border-radius: $radius-xl $radius-xl 0 0;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  animation: slideUp 0.25s ease;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.sheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28rpx 32rpx;
+  border-bottom: 1rpx solid $color-divider;
+  background-color: $color-bg-card;
+  border-radius: $radius-xl $radius-xl 0 0;
+  flex-shrink: 0;
+}
+
+.sheetTitle {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+}
+
+.sheetClose {
+  font-size: 40rpx;
+  color: $color-text-tertiary;
+  padding: 0 8rpx;
+  line-height: 1;
+}
+
+.sheetBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24rpx 0;
+}
+
+.stallTabs {
+  display: flex;
+  gap: 12rpx;
+  padding: 0 32rpx 24rpx;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  @include scroll-x-container;
+}
+
+.stallTab {
+  @include scroll-x-item(auto);
+  padding: 14rpx 28rpx;
+  background-color: $color-bg-card;
+  border-radius: $radius-round;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  white-space: nowrap;
+  border: 1rpx solid transparent;
+  transition: all $transition-fast;
+
+  &.active {
+    background-color: $color-primary-bg;
+    color: $color-primary;
+    border-color: $color-primary;
+    font-weight: $font-weight-medium;
+  }
+}
+
+.dishList {
+  padding: 0 32rpx;
+}
+
+.dishItem {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid $color-divider;
+  background-color: $color-bg-card;
+  border-radius: $radius-md;
+  margin-bottom: 16rpx;
+  padding: 24rpx;
+}
+
+.dishInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.dishName {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  font-weight: $font-weight-medium;
+  margin-bottom: 8rpx;
+}
+
+.dishPrice {
+  font-size: $font-size-md;
+  color: $color-amount;
+  font-weight: $font-weight-semibold;
+}
+
+.qtyControl {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.qtyBtn {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: $radius-round;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36rpx;
+  line-height: 1;
+  font-weight: $font-weight-semibold;
+  background-color: $color-bg-tag;
+  color: $color-text-secondary;
+  transition: all $transition-fast;
+
+  &:active {
+    opacity: 0.8;
+    transform: scale(0.92);
+  }
+
+  &.primary {
+    background-color: $color-primary;
+    color: $color-text-white;
+  }
+}
+
+.qtyNum {
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  min-width: 40rpx;
+  text-align: center;
+}
+
+.sheetFooter {
+  padding: 24rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
+  background-color: $color-bg-card;
+  border-top: 1rpx solid $color-divider;
+  flex-shrink: 0;
+}
+
+.summaryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+
+.summaryLabel {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.summaryValue {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+
+  .highlight {
+    color: $color-amount;
+    font-weight: $font-weight-semibold;
+    font-size: $font-size-xl;
+  }
+}
+
+.breakdown {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 16rpx;
+  flex-wrap: wrap;
+}
+
+.breakdownItem {
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+  background-color: $color-bg-tag;
+  padding: 6rpx 14rpx;
+  border-radius: $radius-xs;
+}
+
+.submitBtn {
+  @include button-reset;
+  width: 100%;
+  height: 96rpx;
+  background: linear-gradient(135deg, $color-primary 0%, $color-primary-light 100%);
+  border-radius: $radius-button;
+  color: $color-text-white;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  transition: all $transition-base;
+
+  &:active {
+    opacity: 0.9;
+    transform: scale(0.98);
+  }
+
+  &[disabled] {
+    background-color: $color-text-disabled;
+    color: $color-text-white;
+    opacity: 0.6;
+  }
+}
+
+.emptyDish {
+  text-align: center;
+  padding: 80rpx 0;
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+}

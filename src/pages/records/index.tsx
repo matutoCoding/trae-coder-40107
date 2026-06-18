@@ -4,13 +4,13 @@ import Taro from '@tarojs/taro'
 import useMealStore from '@/store/useMealStore'
 import RecordItem from '@/components/RecordItem'
 import { formatMoney } from '@/utils/calculator'
-import { formatDate, getMonthRange } from '@/utils/format'
+import { formatDate, formatMonthDay } from '@/utils/format'
 import styles from './index.module.scss'
 
 type TabType = 'quota' | 'level'
 
 const RecordsPage: React.FC = () => {
-  const { quotaRecords, levelChangeRecords, levelChangeRules } = useMealStore()
+  const { quotaRecords, levelChangeRecords, levelChangeRules, getCycleQuotaStats, quota } = useMealStore()
   const [activeTab, setActiveTab] = useState<TabType>('quota')
 
   const sortedQuotaRecords = useMemo(() => {
@@ -25,19 +25,8 @@ const RecordsPage: React.FC = () => {
     )
   }, [levelChangeRecords])
 
-  const monthGrant = useMemo(() => {
-    const { start } = getMonthRange()
-    return quotaRecords
-      .filter(r => r.type === 'grant' && r.createdAt >= start)
-      .reduce((sum, r) => sum + r.amount, 0)
-  }, [quotaRecords])
-
-  const monthConsume = useMemo(() => {
-    const { start } = getMonthRange()
-    return quotaRecords
-      .filter(r => r.type === 'consume' && r.createdAt >= start)
-      .reduce((sum, r) => sum + Math.abs(r.amount), 0)
-  }, [quotaRecords])
+  const cycleStats = useMemo(() => getCycleQuotaStats(), [getCycleQuotaStats])
+  const { grantTotal, consumeTotal, carryOverTotal, adjustTotal } = cycleStats
 
   const handleTabChange = (tab: TabType) => {
     setActiveTab(tab)
@@ -78,10 +67,47 @@ const RecordsPage: React.FC = () => {
             </View>
           </View>
 
+          <View className={styles.overviewCard}>
+            <View className={styles.overviewHeader}>
+              <Text className={styles.overviewTitle}>本周期概览</Text>
+              <Text className={styles.overviewRange}>
+                {formatMonthDay(quota.cycleStart)} - {formatMonthDay(quota.cycleEnd)}
+              </Text>
+            </View>
+            <View className={styles.overviewGrid}>
+              <View className={styles.overviewItem}>
+                <Text className={styles.overviewValue} style={{ color: '#00B42A' }}>
+                  +{formatMoney(grantTotal)}
+                </Text>
+                <Text className={styles.overviewLabel}>发放</Text>
+              </View>
+              <View className={styles.overviewItem}>
+                <Text className={styles.overviewValue} style={{ color: '#F53F3F' }}>
+                  -{formatMoney(consumeTotal)}
+                </Text>
+                <Text className={styles.overviewLabel}>消费</Text>
+              </View>
+              <View className={styles.overviewItem}>
+                <Text className={styles.overviewValue} style={{ color: carryOverTotal >= 0 ? '#00B42A' : '#F53F3F' }}>
+                  {carryOverTotal >= 0 ? '+' : ''}{formatMoney(carryOverTotal)}
+                </Text>
+                <Text className={styles.overviewLabel}>结转</Text>
+              </View>
+              {adjustTotal !== 0 && (
+                <View className={styles.overviewItem}>
+                  <Text className={styles.overviewValue} style={{ color: adjustTotal >= 0 ? '#165DFF' : '#F53F3F' }}>
+                    {adjustTotal >= 0 ? '+' : ''}{formatMoney(adjustTotal)}
+                  </Text>
+                  <Text className={styles.overviewLabel}>调整</Text>
+                </View>
+              )}
+            </View>
+          </View>
+
           <View className={styles.sectionHeader}>
-            <Text>本月概览</Text>
+            <Text>全部记录</Text>
             <Text className={styles.summaryInfo}>
-              发放 {formatMoney(monthGrant)} · 消耗 {formatMoney(monthConsume)}
+              共 {sortedQuotaRecords.length} 条
             </Text>
           </View>
 
