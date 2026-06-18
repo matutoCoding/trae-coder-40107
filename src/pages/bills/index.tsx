@@ -442,14 +442,17 @@ const BillsPage: React.FC = () => {
                                 ¥{stat.subsidyAmount.toFixed(0)}
                               </Text>
                             </View>
-                            {stat.personalAmount > 0 && (
-                              <View className={styles.calAmtRow}>
-                                <View className={classnames(styles.calAmtDot, styles.personal)} />
-                                <Text className={styles.calAmtText}>
-                                  ¥{stat.personalAmount.toFixed(0)}
-                                </Text>
-                              </View>
-                            )}
+                            <View className={styles.calAmtRow}>
+                              <View className={classnames(styles.calAmtDot, styles.personal)} />
+                              <Text
+                                className={classnames(
+                                  styles.calAmtText,
+                                  stat.personalAmount === 0 && styles.zeroAmt
+                                )}
+                              >
+                                ¥{stat.personalAmount.toFixed(0)}
+                              </Text>
+                            </View>
                           </View>
                         )}
                       </View>
@@ -590,26 +593,70 @@ const BillsPage: React.FC = () => {
               </View>
 
               {selectedList.length > 0 && (
-                <View className={styles.breakdown}>
+                <>
                   {pricingPreview.ruleApplied === 'minimum' && (
-                    <View className={styles.breakdownItem}>
-                      <Text>⚠️ {pricingPreview.ruleNote}</Text>
+                    <View className={styles.breakdown}>
+                      <View className={styles.breakdownItem}>
+                        <Text>⚠️ {pricingPreview.ruleNote}</Text>
+                      </View>
                     </View>
                   )}
                   {pricingPreview.ruleApplied === 'maximum' && (
-                    <View className={styles.breakdownItem}>
-                      <Text>ℹ️ {pricingPreview.ruleNote}</Text>
+                    <View className={styles.breakdown}>
+                      <View className={styles.breakdownItem}>
+                        <Text>ℹ️ {pricingPreview.ruleNote}</Text>
+                      </View>
                     </View>
                   )}
-                  <View className={styles.breakdownItem}>
-                    <Text>餐补抵扣：¥{pricingPreview.subsidyAmount.toFixed(2)}</Text>
+
+                  <View className={styles.previewCard}>
+                    <View className={styles.previewRow}>
+                      <View className={styles.previewLabelWrap}>
+                        <View className={classnames(styles.previewDot, styles.primary)} />
+                        <Text className={styles.previewLabel}>本次餐补</Text>
+                      </View>
+                      <Text className={classnames(styles.previewValue, styles.primary)}>
+                        -¥{pricingPreview.subsidyAmount.toFixed(2)}
+                      </Text>
+                    </View>
+                    <View className={styles.previewRow}>
+                      <View className={styles.previewLabelWrap}>
+                        <View className={classnames(styles.previewDot, styles.yellow)} />
+                        <Text className={styles.previewLabel}>个人支付</Text>
+                      </View>
+                      <Text className={classnames(styles.previewValue, styles.yellow)}>
+                        ¥{pricingPreview.personalAmount.toFixed(2)}
+                      </Text>
+                    </View>
+                    <View className={styles.previewDivider} />
+                    <View className={styles.previewRow}>
+                      <View className={styles.previewLabelWrap}>
+                        <View className={classnames(styles.previewDot, styles.green)} />
+                        <Text className={styles.previewLabel}>下单后余额</Text>
+                      </View>
+                      <Text className={classnames(
+                        styles.previewValue,
+                        styles.bold,
+                        round2(quota.remainingQuota - pricingPreview.subsidyAmount) < alertConfig.threshold
+                          && styles.danger
+                      )}>
+                        ¥{round2(quota.remainingQuota - pricingPreview.subsidyAmount).toFixed(2)}
+                      </Text>
+                    </View>
                   </View>
-                  {pricingPreview.personalAmount > 0 && (
-                    <View className={styles.breakdownItem}>
-                      <Text>个人支付：¥{pricingPreview.personalAmount.toFixed(2)}</Text>
-                    </View>
-                  )}
-                </View>
+
+                  {alertConfig.enabled &&
+                    round2(quota.remainingQuota - pricingPreview.subsidyAmount) < alertConfig.threshold &&
+                    !quotaLow && (
+                      <View className={classnames(styles.alertBox, styles.dangerBg)}>
+                        <Text className={styles.alertIcon}>🚨</Text>
+                        <Text className={styles.alertText}>
+                          下单后余额 ¥{round2(quota.remainingQuota - pricingPreview.subsidyAmount).toFixed(2)}
+                          将跌破预警阈值 ¥{alertConfig.threshold.toFixed(2)}
+                        </Text>
+                      </View>
+                    )}
+                </>
               )}
 
               {quotaLow && selectedList.length > 0 && (

@@ -37,6 +37,23 @@ interface StallWithDishes {
   dishes: DishOption[]
 }
 
+export const getMealPeriod = (
+  time: string
+): { period: MealPeriod; periodName: string } => {
+  const periodNameMap: Record<MealPeriod, string> = {
+    breakfast: '早餐',
+    lunch: '午餐',
+    dinner: '晚餐',
+    other: '其他',
+  }
+  const hour = dayjs(time).hour()
+  let period: MealPeriod = 'other'
+  if (hour >= 6 && hour < 10) period = 'breakfast'
+  else if (hour >= 10 && hour < 14) period = 'lunch'
+  else if (hour >= 17 && hour < 21) period = 'dinner'
+  return { period, periodName: periodNameMap[period] }
+}
+
 export const stallDishes: StallWithDishes[] = [
   {
     id: 's1',

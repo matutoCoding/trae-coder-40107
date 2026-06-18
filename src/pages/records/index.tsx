@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react'
-import { View, Text, ScrollView } from '@tarojs/components'
+import { View, Text, ScrollView, Input } from '@tarojs/components'
 import Taro, { navigateTo } from '@tarojs/taro'
 import useMealStore from '@/store/useMealStore'
 import RecordItem from '@/components/RecordItem'
@@ -8,6 +8,7 @@ import { formatDate, formatMonthDay } from '@/utils/format'
 import styles from './index.module.scss'
 
 type TabType = 'quota' | 'level'
+type PeriodFilter = 'all' | 'current' | 'settlement' | 'grant' | 'consume'
 
 const RecordsPage: React.FC = () => {
   const { quotaRecords, levelChangeRecords, levelChangeRules, getCycleQuotaStats, quota } = useMealStore()
@@ -24,6 +25,8 @@ const RecordsPage: React.FC = () => {
     }
   }
   const [activeTab, setActiveTab] = useState<TabType>('quota')
+  const [periodFilter, setPeriodFilter] = useState<PeriodFilter>('all')
+  const [searchText, setSearchText] = useState('')
 
   const sortedQuotaRecords = useMemo(() => {
     return [...quotaRecords].sort(
@@ -31,18 +34,66 @@ const RecordsPage: React.FC = () => {
     )
   }, [quotaRecords])
 
+  const cycleStartMs = useMemo(() => new Date(quota.cycleStart).getTime(), [quota.cycleStart])
+  const cycleEndMs = useMemo(() => new Date(quota.cycleEnd).getTime() + 86400000 - 1, [quota.cycleEnd])
+
+  const filteredQuotaRecords = useMemo(() => {
+    let list = sortedQuotaRecords
+    if (periodFilter !== 'all') {
+      if (periodFilter === 'current') {
+        list = list.filter(r => {
+          const t = new Date(r.createdAt).getTime()
+          return t >= cycleStartMs && t <= cycleEndMs
+        })
+      } else {
+        list = list.filter(r => r.type === periodFilter)
+      }
+    }
+    if (searchText.trim()) {
+      const kw = searchText.trim().toLowerCase()
+      list = list.filter(r => {
+        return (
+          r.title?.toLowerCase().includes(kw) ||
+          r.description?.toLowerCase().includes(kw) ||
+          r.type?.toLowerCase().includes(kw) ||
+          String(r.amount).includes(kw)
+        )
+      })
+    }
+    return list
+  }, [sortedQuotaRecords, periodFilter, searchText, cycleStartMs, cycleEndMs])
+
   const sortedLevelRecords = useMemo(() => {
     return [...levelChangeRecords].sort(
       (a, b) => new Date(b.effectiveDate).getTime() - new Date(a.effectiveDate).getTime()
     )
   }, [levelChangeRecords])
 
+  const filteredLevelRecords = useMemo(() => {
+    if (!searchText.trim()) return sortedLevelRecords
+    const kw = searchText.trim().toLowerCase()
+    return sortedLevelRecords.filter(r =>
+      r.fromLevelName?.toLowerCase().includes(kw) ||
+      r.toLevelName?.toLowerCase().includes(kw) ||
+      r.reason?.toLowerCase().includes(kw)
+    )
+  }, [sortedLevelRecords, searchText])
+
   const cycleStats = useMemo(() => getCycleQuotaStats(), [getCycleQuotaStats])
   const { grantTotal, consumeTotal, carryOverTotal, adjustTotal } = cycleStats
 
   const handleTabChange = (tab: TabType) => {
     setActiveTab(tab)
+    setPeriodFilter('all')
   }
+
+  const periodFilters: { key: PeriodFilter; label: string }[] = [
+    { key: 'all', label: '全部' },
+    { key: 'current', label: '本周期' },
+    { key: 'settlement', label: '结算' },
+    { key: 'grant', label: '发放' },
+    { key: 'consume', label: '消费' },
+  ]
 
   return (
     <ScrollView
@@ -78,6 +129,35 @@ const RecordsPage: React.FC = () => {
               <Text>每月1日自动发放当月餐补额度，等级变更时额度按规则结转。</Text>
             </View>
           </View>
+
+          <View className={styles.searchRow}>
+            <View className={styles.searchBox}>
+              <Text className={styles.searchIcon}>🔍</Text>
+              <Input
+                className={styles.searchInput}
+                placeholder="搜索类型、金额、描述..."
+                value={searchText}
+                onInput={(e) => setSearchText(e.detail.value)}
+              />
+              {searchText && (
+                <Text className={styles.searchClear} onClick={() => setSearchText('')}>×</Text>
+              )}
+            </View>
+          </View>
+
+          <ScrollView className={styles.filterScroll} scrollX>
+            <View className={styles.filterList}>
+              {periodFilters.map(f => (
+                <View
+                  key={f.key}
+                  className={periodFilter === f.key ? styles.filterActive : styles.filter}
+                  onClick={() => setPeriodFilter(f.key)}
+                >
+                  <Text>{f.label}</Text>
+                </View>
+              ))}
+            </View>
+          </ScrollView>
 
           <View className={styles.overviewCard}>
             <View className={styles.overviewHeader}>
@@ -119,14 +199,15 @@ const RecordsPage: React.FC = () => {
           <View className={styles.sectionHeader}>
             <Text>全部记录</Text>
             <Text className={styles.summaryInfo}>
-              共 {sortedQuotaRecords.length} 条
+              共 {filteredQuotaRecords.length} 条
+              {(periodFilter !== 'all' || searchText) && ` / ${sortedQuotaRecords.length}`}
             </Text>
           </View>
 
           <View className={styles.recordList}>
-            {sortedQuotaRecords.length > 0 ? (
+            {filteredQuotaRecords.length > 0 ? (
               <View className={styles.recordSection}>
-                {sortedQuotaRecords.map(record => (
+                {filteredQuotaRecords.map(record => (
                   <View
                     key={record.id}
                     className={(record.type === 'settlement' || record.type === 'consume') && styles.clickable}
@@ -158,17 +239,33 @@ const RecordsPage: React.FC = () => {
             </View>
           </View>
 
+          <View className={styles.searchRow}>
+            <View className={styles.searchBox}>
+              <Text className={styles.searchIcon}>🔍</Text>
+              <Input
+                className={styles.searchInput}
+                placeholder="搜索等级、变更原因..."
+                value={searchText}
+                onInput={(e) => setSearchText(e.detail.value)}
+              />
+              {searchText && (
+                <Text className={styles.searchClear} onClick={() => setSearchText('')}>×</Text>
+              )}
+            </View>
+          </View>
+
           <View className={styles.sectionHeader}>
             <Text>全部变更</Text>
             <Text className={styles.summaryInfo}>
-              共 {sortedLevelRecords.length} 次
+              共 {filteredLevelRecords.length} 次
+              {searchText && ` / ${sortedLevelRecords.length}`}
             </Text>
           </View>
 
           <View className={styles.recordList}>
-            {sortedLevelRecords.length > 0 ? (
+            {filteredLevelRecords.length > 0 ? (
               <View className={styles.recordSection}>
-                {sortedLevelRecords.map(record => (
+                {filteredLevelRecords.map(record => (
                   <RecordItem key={record.id} type="level" levelRecord={record} />
                 ))}
               </View>

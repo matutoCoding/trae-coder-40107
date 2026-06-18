@@ -56,6 +56,68 @@
   }
 }
 
+.searchRow {
+  padding: 0 $page-padding 20rpx;
+}
+
+.searchBox {
+  display: flex;
+  align-items: center;
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: 0 20rpx;
+  height: 76rpx;
+  box-shadow: $shadow-card;
+}
+
+.searchIcon {
+  font-size: 28rpx;
+  opacity: 0.6;
+  margin-right: 12rpx;
+}
+
+.searchInput {
+  flex: 1;
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  background: transparent;
+}
+
+.searchClear {
+  font-size: 36rpx;
+  color: $color-text-tertiary;
+  padding: 0 8rpx;
+  line-height: 1;
+}
+
+.filterScroll {
+  padding: 0 0 20rpx;
+  white-space: nowrap;
+}
+
+.filterList {
+  display: inline-flex;
+  gap: 12rpx;
+  padding: 0 $page-padding;
+}
+
+.filter,
+.filterActive {
+  padding: 14rpx 28rpx;
+  border-radius: 40rpx;
+  font-size: $font-size-sm;
+  background-color: $color-bg-card;
+  color: $color-text-secondary;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.filterActive {
+  background-color: $color-primary;
+  color: $color-text-white;
+  font-weight: $font-weight-semibold;
+}
+
 .sectionHeader {
   font-size: $font-size-sm;
   color: $color-text-tertiary;
